@@ -1,0 +1,58 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { LEVELS, layout, encode, decode, rng } from "../js/layout.js";
+
+const board = {
+  target: "sushiro",
+  lookalikes: ["kura-sushi", "hama-sushi", "sushiro"],
+  decoys: ["lawson", "7-eleven", "starbucks", "sushiro"],
+};
+const aspect = 1.5;
+
+test("the same seed gives the same board", () => {
+  const a = layout({ board, level: "grown", seed: 4821, aspect });
+  const b = layout({ board, level: "grown", seed: 4821, aspect });
+  assert.deepEqual(a, b);
+  assert.notDeepEqual(a, layout({ board, level: "grown", seed: 4822, aspect }));
+});
+
+for (const [level, L] of Object.entries(LEVELS)) {
+  test(`${level}: one target, the right count, all inside, none on the target`, () => {
+    for (let seed = 1000; seed < 1040; seed++) {
+      const icons = layout({ board, level, seed, aspect });
+      const targets = icons.filter((i) => i.target);
+      assert.equal(targets.length, 1);
+      assert.equal(icons.filter((i) => i.id === "sushiro").length, 1, "decoys never use the target's icon");
+      assert.ok(icons.length >= L.count - 2, `${icons.length} of ${L.count}`);
+      const t = targets[0];
+      for (const i of icons) {
+        const r = i.size / 2;
+        assert.ok(i.x - r >= 0 && i.x + r <= 1, `x ${i.x}`);
+        assert.ok((i.y * aspect) - r >= 0 && (i.y * aspect) + r <= aspect, `y ${i.y}`);
+        if (!i.target) assert.ok(Math.hypot(i.x - t.x, (i.y - t.y) * aspect) >= i.size, "decoy covers the target");
+        if (!L.rotate) assert.equal(i.rot, 0);
+      }
+    }
+  });
+}
+
+test("little has no look-alikes", () => {
+  const icons = layout({ board, level: "little", seed: 2024, aspect });
+  assert.ok(icons.every((i) => i.target || !board.lookalikes.includes(i.id)));
+});
+
+test("links round-trip and bad ones are refused", () => {
+  const spec = { board: "sushiro", scene: "street", level: "kid", seed: 4821 };
+  assert.deepEqual(decode(encode(spec)), spec);
+  assert.equal(decode("#sushiro/street/nope/1"), null);
+  assert.equal(decode("#garbage"), null);
+  assert.equal(decode(""), null);
+});
+
+test("rng stays in [0, 1)", () => {
+  const r = rng(7);
+  for (let i = 0; i < 1000; i++) {
+    const v = r();
+    assert.ok(v >= 0 && v < 1);
+  }
+});

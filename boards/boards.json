@@ -1,0 +1,17 @@
+{
+  "boards": [
+    {
+      "id": "sushiro",
+      "title": "Where's Sushiro?",
+      "blurb": "Find the red Sushiro ring among Japan's chain-shop logos.",
+      "target": "sushiro",
+      "lookalikes": ["gusto", "kappa-sushi", "kura-sushi", "sukiya", "matsuya", "mos-burger", "gyoza-no-ohsho", "uniqlo", "hama-sushi"],
+      "decoys": ["7-eleven", "lawson", "familymart", "mcdonalds", "kfc", "starbucks", "mister-donut", "yoshinoya", "coco-ichibanya", "marugame-seimen", "doutor", "komedas-coffee", "daiso", "don-quijote"],
+      "scenes": [
+        { "id": "street", "title": "Street" },
+        { "id": "satellite", "title": "Satellite" },
+        { "id": "transit", "title": "Transit" }
+      ]
+    }
+  ]
+}

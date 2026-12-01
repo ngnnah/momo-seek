@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#f4f8ec">
+  <title>Momo Seek</title>
+  <link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body data-screen="home">
+  <main id="home-screen">
+    <h1>Momo Seek</h1>
+    <p class="lede">Find the one icon in the crowd. Same board number, same board on every phone: play together on a call.</p>
+    <div id="boards"></div>
+  </main>
+
+  <main id="play-screen">
+    <header class="bar">
+      <button id="home" class="icon-btn" aria-label="Home">‹</button>
+      <div class="titles"><b id="play-title"></b><small id="play-sub"></small></div>
+      <span id="clock">0:00</span>
+    </header>
+    <div class="tools">
+      <span class="find">Find <img id="find-icon" alt=""></span>
+      <button id="hint">Hint</button>
+      <button id="share">Share</button>
+    </div>
+    <div class="stage">
+      <div id="field"><div id="world"></div></div>
+      <div class="zoom">
+        <button id="zoom-in" aria-label="Zoom in">+</button>
+        <button id="zoom-out" aria-label="Zoom out">−</button>
+      </div>
+    </div>
+
+    <div id="start" class="overlay">
+      <div class="card">
+        <p>Board <b id="start-num"></b></p>
+        <img id="start-icon" class="big" alt="">
+        <p>Find this one.</p>
+        <button class="primary">Tap to start</button>
+      </div>
+    </div>
+
+    <div id="found" class="overlay" hidden>
+      <div class="card">
+        <h2>Found it!</h2>
+        <p id="found-stats"></p>
+        <button id="again" class="primary">New board</button>
+        <button id="found-share">Share this board</button>
+        <button id="found-home">Home</button>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast" hidden></div>
+</body>
+</html>

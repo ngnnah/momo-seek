@@ -1,0 +1,38 @@
+name: test
+on: [push, pull_request]
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+      - run: node -e "JSON.parse(require('fs').readFileSync('boards/boards.json'))"
+      - name: every icon and scene a board names exists
+        run: |
+          node -e "
+          const fs = require('fs');
+          const { boards } = JSON.parse(fs.readFileSync('boards/boards.json'));
+          const missing = [];
+          for (const b of boards) {
+            for (const id of [b.target, ...b.lookalikes, ...b.decoys]) if (!fs.existsSync('icons/' + id + '.png')) missing.push('icons/' + id + '.png');
+            for (const s of b.scenes) { const p = 'boards/' + b.id + '/scenes/' + s.id + '.webp'; if (!fs.existsSync(p)) missing.push(p); }
+          }
+          if (missing.length) { console.error('missing:\n' + missing.join('\n')); process.exit(1); }
+          "
+  phone:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: CHROME=$(which google-chrome) node check.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phone-screenshots
+          path: out/

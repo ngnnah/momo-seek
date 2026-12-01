@@ -1,0 +1,88 @@
+// Plays the game on an emulated phone (390 × 844, touch) in the Mac's Chrome:
+// screenshots of the home page and every level, then a scripted round per level
+// (start, a miss, a pinch-free zoom, a hint, a tap on Sushiro, the Found card).
+// Usage: node check.mjs [base url]   (default: serves this folder on port 8765)
+import puppeteer from "puppeteer-core";
+import { spawn } from "node:child_process";
+import { mkdirSync } from "node:fs";
+
+const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
+let base = process.argv[2];
+let server;
+if (!base) {
+  server = spawn("python3", ["-m", "http.server", "8765"], { stdio: "ignore" });
+  await new Promise((r) => setTimeout(r, 800));
+  base = "http://localhost:8765/";
+}
+mkdirSync("out", { recursive: true });
+
+const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: process.env.CI ? ["--no-sandbox"] : [] });
+const problems = [];
+try {
+  const page = await browser.newPage();
+  await page.emulate({
+    viewport: { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+    userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+  });
+  page.on("console", (m) => m.type() === "error" && problems.push(`console: ${m.text()}`));
+  page.on("pageerror", (e) => problems.push(`page error: ${e.message}`));
+  page.on("requestfailed", (r) => problems.push(`failed: ${r.url()}`));
+  page.on("response", (r) => r.status() >= 400 && problems.push(`${r.status()}: ${r.url()}`));
+
+  await page.goto(base, { waitUntil: "networkidle0" });
+  const sw = await page.evaluate(() => document.documentElement.scrollWidth);
+  if (sw > 390) problems.push(`home is ${sw} px wide, wider than the phone`);
+  await page.screenshot({ path: "out/home.png", fullPage: true });
+
+  for (const [scene, level] of [["street", "little"], ["street", "kid"], ["satellite", "grown"], ["transit", "expert"]]) {
+    await page.goto(`${base}#sushiro/${scene}/${level}/4821`, { waitUntil: "networkidle0" });
+    await page.reload({ waitUntil: "networkidle0" });
+    await page.waitForSelector("#start:not([hidden])");
+    const w = await page.evaluate(() => document.documentElement.scrollWidth);
+    if (w > 390) problems.push(`${level}: play screen is ${w} px wide`);
+    const broken = await page.evaluate(() => [...document.querySelectorAll("#world img")].filter((i) => !i.naturalWidth).map((i) => i.src));
+    if (broken.length) problems.push(`${level}: ${broken.length} images didn't load, e.g. ${broken[0]}`);
+    await page.tap("#start .primary");
+    await page.screenshot({ path: `out/${scene}-${level}.png` });
+
+    // A tap on empty ground far from Sushiro: one miss after the double-tap wait.
+    const far = await page.evaluate(() => {
+      const t = document.querySelector(".pin[data-target]").getBoundingClientRect();
+      const f = document.querySelector("#field").getBoundingClientRect();
+      // The far corner from Sushiro, kept clear of the zoom buttons at the bottom right.
+      return { x: t.x > f.x + f.width / 2 ? f.x + 15 : f.right - 80, y: t.y > f.y + f.height / 2 ? f.y + 15 : f.bottom - 15 };
+    });
+    await page.touchscreen.tap(far.x, far.y);
+    await new Promise((r) => setTimeout(r, 500));
+    await page.tap("#hint");
+    await new Promise((r) => setTimeout(r, 450));
+    await page.screenshot({ path: `out/${scene}-${level}-hint.png` });
+    await page.tap("#zoom-in");
+    await new Promise((r) => setTimeout(r, 400));
+    // Tap Sushiro wherever it now is on screen (scrolling it into view first if zoomed past it).
+    const t = await page.evaluate(() => {
+      const r = document.querySelector(".pin[data-target]").getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    });
+    const f = await page.evaluate(() => document.querySelector("#field").getBoundingClientRect().toJSON());
+    if (t.x < f.x || t.x > f.right || t.y < f.y || t.y > f.bottom) await page.tap("#zoom-out"), await new Promise((r) => setTimeout(r, 400));
+    const t2 = await page.evaluate(() => {
+      const r = document.querySelector(".pin[data-target]").getBoundingClientRect();
+      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+    });
+    await page.touchscreen.tap(t2.x, t2.y);
+    await page.waitForSelector("#found:not([hidden])", { timeout: 3000 }).catch(() => problems.push(`${level}: tapping Sushiro didn't win`));
+    const stats = await page.$eval("#found-stats", (e) => e.textContent);
+    if (!/1 miss/.test(stats) || !/1 hint/.test(stats)) problems.push(`${level}: stats read "${stats}", expected 1 miss and 1 hint`);
+    await page.screenshot({ path: `out/${scene}-${level}-found.png` });
+    console.log(`${scene} ${level}: ${stats}`);
+  }
+} finally {
+  await browser.close();
+  server?.kill();
+}
+if (problems.length) {
+  console.log("PROBLEMS\n" + problems.join("\n"));
+  process.exit(1);
+}
+console.log("all good");
