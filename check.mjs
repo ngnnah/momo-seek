@@ -34,7 +34,7 @@ try {
   if (sw > 390) problems.push(`home is ${sw} px wide, wider than the phone`);
   await page.screenshot({ path: "out/home.png", fullPage: true });
 
-  for (const [board, scene, level] of [["sushiro", "street", "little"], ["camping", "field", "kid"], ["konbini", "arcade", "grown"], ["doctor-yellow", "transit", "expert"], ["camping", "lake", "expert"], ["konbini", "shelf", "little"]]) {
+  for (const [board, scene, level] of [["sushiro", "street", "little"], ["camping", "field", "kid"], ["konbini", "arcade", "grown"], ["doctor-yellow", "transit", "expert"], ["reef", "reef", "kid"], ["camping", "reef", "expert"], ["sushiro", "shelf", "grown"]]) {
     await page.goto(`${base}#${board}/${scene}/${level}/4821`, { waitUntil: "networkidle0" });
     await page.reload({ waitUntil: "networkidle0" });
     await page.waitForSelector("#start:not([hidden])");

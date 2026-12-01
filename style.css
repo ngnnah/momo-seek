@@ -59,6 +59,10 @@ h1 { margin: 0 0 4px; font-size: 28px; }
 fieldset { border: 0; padding: 0; margin: 16px 0 0; }
 legend { font-size: 13px; color: var(--soft); margin-bottom: 6px; }
 fieldset input { position: absolute; opacity: 0; pointer-events: none; }
+.sets { display: flex; flex-wrap: wrap; gap: 8px; }
+.sets label span { display: flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer; font-size: 15px; }
+.sets label img { width: 32px; height: 32px; border-radius: 50%; background: #fff; object-fit: contain; padding: 2px; box-shadow: var(--shadow); }
+.sets label:has(input:checked) span { background: var(--blue); border-color: transparent; font-weight: 600; }
 .scenes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .scenes label { display: block; border-radius: 12px; overflow: hidden; border: 3px solid transparent; cursor: pointer; background: var(--bg); }
 .scenes img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; }
@@ -68,7 +72,8 @@ fieldset input { position: absolute; opacity: 0; pointer-events: none; }
 .levels label span { display: block; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); cursor: pointer; }
 .levels small { display: block; color: var(--soft); font-size: 12px; }
 .levels label:has(input:checked) span { background: var(--yellow); border-color: transparent; }
-.go { display: flex; gap: 10px; align-items: end; justify-content: space-between; margin-top: 16px; }
+.go { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; justify-content: space-between; margin-top: 16px; }
+.go .num { flex: 1; }
 .num { font-size: 13px; color: var(--soft); }
 .num input { display: block; width: 7em; margin-top: 4px; font: inherit; font-size: 16px; padding: 0.45em 0.7em; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 .go .primary { padding: 0.7em 2em; }

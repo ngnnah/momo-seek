@@ -17,14 +17,15 @@ const store = {
   },
 };
 
-let BOARDS = [];
-let game = null; // { spec, board, scene, aspect, target, start, misses, hints, timer, found, pendingMiss }
+let SETS = []; // things to find: a target, its look-alikes, other decoys
+let SCENES = []; // places to hide them; any set goes on any scene
+let game = null; // { spec, set, scene, aspect, target, start, misses, hints, timer, found, pendingMiss }
 let view = null;
 
 const icon = (id) => `icons/${id}.png`;
-// A scene's pictures: its own `parts` paths (several stack into one tall board, or one borrowed
-// from another board), else boards/<board>/scenes/<scene>.webp.
-const sceneParts = (board, scene) => scene.parts || [`boards/${board.id}/scenes/${scene.id}.webp`];
+// A scene's pictures: its `parts` (several stack top to bottom into one tall board), else scenes/<id>.webp.
+const sceneParts = (scene) => (scene.parts || [scene.id]).map((p) => `scenes/${p}.webp`);
+const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const fmt = (ms) => {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -43,50 +44,44 @@ function toast(text) {
 function renderHome() {
   document.body.dataset.screen = "home";
   stopTimer();
-  const list = $("#boards");
-  list.innerHTML = "";
+  const form = $("#picker");
+  const lastSet = store.get("set") || SETS[0].id;
+  const lastScene = store.get("scene") || SCENES[0].id;
   const lastLevel = store.get("level") || "kid";
-  for (const b of BOARDS) {
-    const card = document.createElement("form");
-    card.className = "board-card";
-    const lastScene = store.get(`scene:${b.id}`) || b.scenes[0].id;
-    card.innerHTML = `
-      <header>
-        <img class="target-chip" src="${icon(b.target)}" alt="">
-        <div><h2>${b.title}</h2><p>${b.blurb}</p></div>
-      </header>
-      <fieldset class="scenes"><legend>View</legend>
-        ${b.scenes
-          .map(
-            (s) => `<label><input type="radio" name="scene" value="${s.id}" ${s.id === lastScene ? "checked" : ""}>
-              <img src="${sceneParts(b, s)[0]}" alt="" loading="lazy"><span>${s.title}</span></label>`,
-          )
-          .join("")}
-      </fieldset>
-      <fieldset class="levels"><legend>Level</legend>
-        ${Object.entries(LEVELS)
-          .map(
-            ([k, L]) => `<label><input type="radio" name="level" value="${k}" ${k === lastLevel ? "checked" : ""}>
-              <span><b>${L.label}</b><small>${L.ages} · ${L.count} icons</small></span></label>`,
-          )
-          .join("")}
-      </fieldset>
-      <div class="go">
-        <label class="num">Board number <input name="seed" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="new"></label>
-        <button class="primary" type="submit">Play</button>
-      </div>`;
-    card.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const f = new FormData(card);
-      const level = f.get("level");
-      const scene = f.get("scene");
-      store.set("level", level);
-      store.set(`scene:${b.id}`, scene);
-      const seed = Number(f.get("seed")) || newSeed();
-      location.hash = encode({ board: b.id, scene, level, seed });
-    });
-    list.append(card);
-  }
+  const radio = (name, value, checked) => `<input type="radio" name="${name}" value="${value}" ${checked ? "checked" : ""}>`;
+  form.innerHTML = `
+    <fieldset class="sets"><legend>Find</legend>
+      ${SETS.map((t) => `<label>${radio("set", t.id, t.id === lastSet)}<span><img src="${icon(t.target)}" alt="">${t.title}</span></label>`).join("")}
+    </fieldset>
+    <fieldset class="scenes"><legend>Where</legend>
+      ${SCENES.map(
+        (s) => `<label>${radio("scene", s.id, s.id === lastScene)}<img src="${sceneParts(s)[0]}" alt="" loading="lazy"><span>${s.title}${s.parts ? " ↕" : ""}</span></label>`,
+      ).join("")}
+    </fieldset>
+    <fieldset class="levels"><legend>Level</legend>
+      ${Object.entries(LEVELS)
+        .map(([k, L]) => `<label>${radio("level", k, k === lastLevel)}<span><b>${L.label}</b><small>${L.ages} · ${L.count} icons</small></span></label>`)
+        .join("")}
+    </fieldset>
+    <div class="go">
+      <label class="num">Board number <input name="seed" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="new"></label>
+      <button type="button" id="shuffle">Surprise me</button>
+      <button class="primary" type="submit">Play</button>
+    </div>`;
+  $("#shuffle").addEventListener("click", () => {
+    $(`input[name=set][value="${pick(SETS).id}"]`, form).checked = true;
+    $(`input[name=scene][value="${pick(SCENES).id}"]`, form).checked = true;
+  });
+}
+
+function onPlay(e) {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const spec = { board: f.get("set"), scene: f.get("scene"), level: f.get("level"), seed: Number(f.get("seed")) || newSeed() };
+  store.set("set", spec.board);
+  store.set("scene", spec.scene);
+  store.set("level", spec.level);
+  location.hash = encode(spec);
 }
 
 // ---------- play ----------
@@ -96,8 +91,9 @@ function stopTimer() {
 }
 
 async function renderPlay(spec) {
-  const board = BOARDS.find((b) => b.id === spec.board);
-  const scene = board?.scenes.find((s) => s.id === spec.scene);
+  // The link's first part names the set; links from before sets and scenes were split read the same.
+  const board = SETS.find((b) => b.id === spec.board);
+  const scene = SCENES.find((s) => s.id === spec.scene);
   if (!board || !scene) {
     toast("That board isn't here any more");
     location.hash = "";
@@ -121,7 +117,7 @@ async function renderPlay(spec) {
   world.innerHTML = "";
   // A scene is one picture, or several stacked top to bottom into one tall board.
   const imgs = await Promise.all(
-    sceneParts(board, scene).map(async (src) => {
+    sceneParts(scene).map(async (src) => {
       const img = new Image();
       img.className = "scene";
       img.alt = "";
@@ -277,8 +273,10 @@ function route() {
 }
 
 async function main() {
-  const res = await fetch("boards/boards.json");
-  BOARDS = (await res.json()).boards;
+  const catalog = await (await fetch("catalog.json")).json();
+  SETS = catalog.sets;
+  SCENES = catalog.scenes;
+  $("#picker").addEventListener("submit", onPlay);
   view = new View($("#field"), $("#world"), { onTap, onDoubleTap });
   $("#zoom-in").addEventListener("click", () => view.zoomBy(1.8));
   $("#zoom-out").addEventListener("click", () => view.zoomBy(1 / 1.8));

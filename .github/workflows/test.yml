@@ -9,18 +9,15 @@ jobs:
         with:
           node-version: 22
       - run: npm test
-      - run: node -e "JSON.parse(require('fs').readFileSync('boards/boards.json'))"
-      - name: every icon and scene a board names exists
+      - name: every icon and scene the catalog names exists
         run: |
           node -e "
           const fs = require('fs');
-          const { boards } = JSON.parse(fs.readFileSync('boards/boards.json'));
+          const { sets, scenes } = JSON.parse(fs.readFileSync('catalog.json'));
           const missing = [];
-          for (const b of boards) {
-            for (const id of [b.target, ...b.lookalikes, ...b.decoys]) if (!fs.existsSync('icons/' + id + '.png')) missing.push('icons/' + id + '.png');
-            for (const s of b.scenes) for (const p of (s.parts || ['boards/' + b.id + '/scenes/' + s.id + '.webp'])) if (!fs.existsSync(p)) missing.push(p);
-          }
-          if (missing.length) { console.error('missing:\n' + missing.join('\n')); process.exit(1); }
+          for (const t of sets) for (const id of [t.target, ...t.lookalikes, ...t.decoys]) if (!fs.existsSync('icons/' + id + '.png')) missing.push('icons/' + id + '.png');
+          for (const s of scenes) for (const p of (s.parts || [s.id])) if (!fs.existsSync('scenes/' + p + '.webp')) missing.push('scenes/' + p + '.webp');
+          if (missing.length) { console.error('missing:\\n' + missing.join('\\n')); process.exit(1); }
           "
   phone:
     runs-on: ubuntu-latest
