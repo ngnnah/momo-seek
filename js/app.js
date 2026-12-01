@@ -128,7 +128,8 @@ async function renderPlay(spec) {
 
   for (const p of layout({ board, level: spec.level, seed: spec.seed, aspect })) {
     const pin = document.createElement("div");
-    pin.className = "pin";
+    pin.className = LEVELS[spec.level].badge ? "pin" : "pin bare";
+    if (p.variant) pin.dataset.variant = p.variant;
     if (p.target) {
       pin.dataset.target = "1";
       game.target = p;
@@ -159,13 +160,19 @@ function boardPoint(e) {
 
 function onTap(e) {
   if (!game || game.found || !game.start) return;
-  const { fx, fy, r } = boardPoint(e);
-  const t = game.target;
-  // A tap counts when it lands on Sushiro's badge, or within a fingertip (20 px on screen) of it.
-  const dx = (fx - t.x) * r.width;
-  const dy = (fy - t.y) * r.height;
-  const reach = Math.max((t.size * r.width) / 2, 20);
-  if (Math.hypot(dx, dy) <= reach) return win($(".pin[data-target]"));
+  const { fx, fy } = boardPoint(e);
+  // The tap goes to the icon on top under the finger; on bare ground, to the nearest icon
+  // within 12 px. It wins only when that icon is the real target, not an impostor beside it.
+  let pin = document.elementsFromPoint(e.clientX, e.clientY).find((el) => el.classList?.contains("pin"));
+  if (!pin) {
+    let best = 12;
+    for (const p of document.querySelectorAll("#world .pin")) {
+      const b = p.getBoundingClientRect();
+      const d = Math.hypot(b.x + b.width / 2 - e.clientX, b.y + b.height / 2 - e.clientY) - b.width / 2;
+      if (d < best) [best, pin] = [d, p];
+    }
+  }
+  if (pin?.dataset.target) return win(pin);
   // A miss is counted a moment later, so the first tap of a double-tap zoom isn't one.
   clearTimeout(game.pendingMiss);
   game.pendingMiss = setTimeout(() => {

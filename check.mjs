@@ -57,23 +57,51 @@ try {
     await page.tap("#hint");
     await new Promise((r) => setTimeout(r, 450));
     await page.screenshot({ path: `out/${scene}-${level}-hint.png` });
+    // A screen point where the given icon is the one on top, inside the board's box; null if none.
+    const visible = (sel) =>
+      page.evaluate((sel) => {
+        const f = document.querySelector("#field").getBoundingClientRect();
+        for (const el of document.querySelectorAll(sel)) {
+          const r = el.getBoundingClientRect();
+          for (let i = 1; i < 6; i++)
+            for (let j = 1; j < 6; j++) {
+              const x = r.x + (r.width * i) / 6;
+              const y = r.y + (r.height * j) / 6;
+              if (x < f.x || x > f.right || y < f.y || y > f.bottom) continue;
+              if (x > f.right - 60 && y > f.bottom - 120) continue; // under the zoom buttons
+              if (document.elementsFromPoint(x, y).find((e) => e.classList?.contains("pin")) === el) return { x, y };
+            }
+        }
+        return null;
+      }, sel);
+
+    let misses = 1;
+    if (level === "expert") {
+      // Tapping an impostor (a changed copy of Sushiro) is a miss, never a win.
+      const imp = await visible(".pin[data-variant]");
+      if (!imp) problems.push("expert: no impostor visible to tap");
+      else {
+        await page.touchscreen.tap(imp.x, imp.y);
+        await new Promise((r) => setTimeout(r, 500));
+        misses++;
+        if (await page.$("#found:not([hidden])")) problems.push("expert: an impostor won the round");
+      }
+    }
     await page.tap("#zoom-in");
     await new Promise((r) => setTimeout(r, 400));
-    // Tap Sushiro wherever it now is on screen (scrolling it into view first if zoomed past it).
-    const t = await page.evaluate(() => {
-      const r = document.querySelector(".pin[data-target]").getBoundingClientRect();
-      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-    });
-    const f = await page.evaluate(() => document.querySelector("#field").getBoundingClientRect().toJSON());
-    if (t.x < f.x || t.x > f.right || t.y < f.y || t.y > f.bottom) await page.tap("#zoom-out"), await new Promise((r) => setTimeout(r, 400));
-    const t2 = await page.evaluate(() => {
-      const r = document.querySelector(".pin[data-target]").getBoundingClientRect();
-      return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
-    });
-    await page.touchscreen.tap(t2.x, t2.y);
+    // Tap a visible part of Sushiro (zooming back out first if it went off screen).
+    let t = await visible(".pin[data-target]");
+    for (let k = 0; !t && k < 5; k++) {
+      await page.tap("#zoom-out");
+      await new Promise((r) => setTimeout(r, 400));
+      t = await visible(".pin[data-target]");
+    }
+    if (!t) problems.push(`${level}: Sushiro isn't visible anywhere on screen`);
+    else await page.touchscreen.tap(t.x, t.y);
     await page.waitForSelector("#found:not([hidden])", { timeout: 3000 }).catch(() => problems.push(`${level}: tapping Sushiro didn't win`));
     const stats = await page.$eval("#found-stats", (e) => e.textContent);
-    if (!/1 miss/.test(stats) || !/1 hint/.test(stats)) problems.push(`${level}: stats read "${stats}", expected 1 miss and 1 hint`);
+    const want = `${misses} miss${misses === 1 ? "" : "es"} · 1 hint`;
+    if (!stats.includes(want)) problems.push(`${level}: stats read "${stats}", expected "${want}"`);
     await page.screenshot({ path: `out/${scene}-${level}-found.png` });
     console.log(`${scene} ${level}: ${stats}`);
   }

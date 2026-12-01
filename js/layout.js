@@ -1,12 +1,22 @@
 // Pure board logic: the same (board, level, seed) always gives the same board,
 // so every phone on a call that opens the same link sees the same icons in the same places.
 
+// count: icons on the board, the target included. size: an icon's diameter as a fraction of
+// the board's width; jitter varies it by up to that share either way, so size gives nothing away.
+// lookalikes: decoys drawn from the board's look-alike list. impostors: copies of the target
+// itself, changed (mirrored, upside down, recoloured): tapping one is a miss. rotate: the most
+// any icon tilts, in degrees. clear: how far decoys keep from the target, in icon sizes; under 1
+// lets them cover part of it. badge: icons sit on white round badges; without, logos sit
+// straight on the scene and blend into it.
 export const LEVELS = {
-  little: { label: "Little", ages: "3 to 5", count: 10, size: 0.16, lookalikes: 0, rotate: 0 },
-  kid: { label: "Kid", ages: "6 to 9", count: 40, size: 0.095, lookalikes: 4, rotate: 0 },
-  grown: { label: "Grown-up", ages: "10 and up", count: 150, size: 0.06, lookalikes: 30, rotate: 0 },
-  expert: { label: "Expert", ages: "for the brave", count: 300, size: 0.045, lookalikes: 70, rotate: 35 },
+  little: { label: "Little", ages: "3 to 5", count: 10, size: 0.16, jitter: 0, lookalikes: 0, impostors: 0, rotate: 0, clear: 1.05, badge: true },
+  kid: { label: "Kid", ages: "6 to 9", count: 40, size: 0.095, jitter: 0, lookalikes: 4, impostors: 0, rotate: 0, clear: 1.05, badge: true },
+  grown: { label: "Grown-up", ages: "10 and up", count: 150, size: 0.06, jitter: 0, lookalikes: 30, impostors: 0, rotate: 0, clear: 1.05, badge: true },
+  expert: { label: "Expert", ages: "for the brave", count: 400, size: 0.042, jitter: 0.35, lookalikes: 140, impostors: 30, rotate: 45, clear: 0.7, badge: false },
 };
+
+// How an impostor differs from the real target; app.js draws each.
+export const VARIANTS = ["mirror", "upside", "orange", "pink", "dark"];
 
 // mulberry32: a tiny seeded random generator, good enough for a game.
 export function rng(seed) {
@@ -26,38 +36,46 @@ export function newSeed() {
 
 // Lays out a board. `aspect` is the scene's height / width. Positions are fractions of the
 // board's width (x) and height (y); `size` is the icon's diameter as a fraction of the width.
-// Returns [{ id, x, y, size, rot, target }], the target first.
+// Returns [{ id, x, y, size, rot, target, variant }], the target first; variant is set only on
+// impostors.
 export function layout({ board, level, seed, aspect }) {
   const L = LEVELS[level];
   if (!L) throw new Error(`unknown level ${level}`);
   const rand = rng(seed * 31 + level.length);
   const pick = (arr) => arr[Math.floor(rand() * arr.length)];
-  const size = L.size;
+  const sizeOf = () => L.size * (1 + (rand() * 2 - 1) * L.jitter);
   // Distances are measured in width units, so y is scaled by the aspect.
   const dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * aspect);
-  const margin = size * 0.6;
+  const margin = L.size * (1 + L.jitter) * 0.6;
   const spot = () => ({ x: margin + rand() * (1 - 2 * margin), y: (margin + rand() * (aspect - 2 * margin)) / aspect });
   const rot = () => (L.rotate ? Math.round((rand() * 2 - 1) * L.rotate) : 0);
 
-  const target = { id: board.target, ...spot(), size, rot: rot(), target: true };
+  const target = { id: board.target, ...spot(), size: sizeOf(), rot: rot(), target: true };
   const icons = [target];
-  // The target always stands clear, so no decoy covers it; decoys may touch each other on
-  // the dense levels when there's no free room left after a few tries.
-  const clearOfTarget = size * 1.05;
-  const spacing = size * 0.95;
   const lookalikes = board.lookalikes.filter((id) => id !== board.target);
   const others = board.decoys.filter((id) => id !== board.target && !lookalikes.includes(id));
 
   for (let i = 1; i < L.count; i++) {
-    const id = i <= L.lookalikes && lookalikes.length ? pick(lookalikes) : pick(others.length ? others : lookalikes);
+    let id;
+    let variant;
+    if (i <= L.impostors) {
+      id = board.target;
+      variant = VARIANTS[i % VARIANTS.length];
+    } else if (i <= L.impostors + L.lookalikes && lookalikes.length) id = pick(lookalikes);
+    else id = pick(others.length ? others : lookalikes);
+    const size = sizeOf();
+    // Decoys keep `clear` icon sizes from the target: above 1 it stands free, below 1 they
+    // may cover part of it. They may touch each other on the dense levels when a few tries
+    // find no free room.
+    const clearOfTarget = ((size + target.size) / 2) * L.clear;
     let best = null;
     let bestGap = -1;
     for (let t = 0; t < 40; t++) {
       const p = spot();
       if (dist(p, target) < clearOfTarget) continue;
       let gap = Infinity;
-      for (let j = 1; j < icons.length; j++) gap = Math.min(gap, dist(p, icons[j]));
-      if (gap >= spacing) {
+      for (let j = 1; j < icons.length; j++) gap = Math.min(gap, dist(p, icons[j]) - (size + icons[j].size) / 2);
+      if (gap >= -0.05 * size) {
         best = p;
         break;
       }
@@ -67,7 +85,12 @@ export function layout({ board, level, seed, aspect }) {
       }
     }
     if (!best) continue; // every try landed on the target; leave this one out
-    icons.push({ id, ...best, size, rot: rot(), target: false });
+    const icon = { id, ...best, size, rot: rot(), target: false };
+    if (variant) {
+      icon.variant = variant;
+      if (variant === "upside") icon.rot += 180;
+    }
+    icons.push(icon);
   }
   return icons;
 }

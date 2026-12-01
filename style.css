@@ -102,6 +102,14 @@ body[data-screen="play"] { overflow: hidden; overscroll-behavior: none; }
   place-items: center;
 }
 .pin img { display: block; width: 80%; height: 80%; object-fit: contain; pointer-events: none; }
+/* Expert: no badge, the logo sits straight on the scene. */
+.pin.bare { background: none; box-shadow: none; border-radius: 0; }
+.pin.bare img { width: 100%; height: 100%; }
+/* Impostors: the target changed just enough to fool a quick look. */
+.pin[data-variant="mirror"] img { transform: scaleX(-1); }
+.pin[data-variant="orange"] img { filter: hue-rotate(28deg) saturate(1.3); }
+.pin[data-variant="pink"] img { filter: hue-rotate(-32deg); }
+.pin[data-variant="dark"] img { filter: brightness(0.55) saturate(1.4); }
 .pin.hit { z-index: 5; animation: hit 0.7s ease-out forwards; }
 @keyframes hit {
   0% { box-shadow: 0 0 0 0 rgba(120, 200, 140, 0.9); }

@@ -15,7 +15,7 @@ Levels (`LEVELS` in `js/layout.js`):
 | Little, 3 to 5 | 10, big | none |
 | Kid, 6 to 9 | 40 | a few |
 | Grown-up | 150, small | many |
-| Expert | 300, smaller, tilted | more |
+| Expert | 400, mixed sizes, tilted, no badges | most, plus 30 changed copies of the target (mirrored, upside down, recoloured) |
 
 The target always stands clear of the other icons; Hint rings an area around it, tighter each time, and brings it into view. The board pinches, drags and double-taps to zoom inside its own box; a tap that would be the first half of a double tap only counts as a miss after a third of a second. Scenes are upscaled 3× (Upscayl, `high-fidelity-4x` for photos, `digital-art-4x` for flat maps, then shrunk to 3072 px wide) so they stay sharp up close.
 

@@ -22,14 +22,22 @@ for (const [level, L] of Object.entries(LEVELS)) {
       const icons = layout({ board, level, seed, aspect });
       const targets = icons.filter((i) => i.target);
       assert.equal(targets.length, 1);
-      assert.equal(icons.filter((i) => i.id === "sushiro").length, 1, "decoys never use the target's icon");
+      // Every other copy of the target's icon is a marked impostor, and there are exactly L.impostors.
+      const copies = icons.filter((i) => i.id === "sushiro" && !i.target);
+      assert.ok(copies.every((i) => i.variant), "an unmarked copy of the target");
+      assert.equal(copies.length, L.impostors);
       assert.ok(icons.length >= L.count - 2, `${icons.length} of ${L.count}`);
       const t = targets[0];
+      assert.equal(t.variant, undefined);
       for (const i of icons) {
         const r = i.size / 2;
+        assert.ok(i.size >= L.size * (1 - L.jitter) - 1e-9 && i.size <= L.size * (1 + L.jitter) + 1e-9, `size ${i.size}`);
         assert.ok(i.x - r >= 0 && i.x + r <= 1, `x ${i.x}`);
         assert.ok((i.y * aspect) - r >= 0 && (i.y * aspect) + r <= aspect, `y ${i.y}`);
-        if (!i.target) assert.ok(Math.hypot(i.x - t.x, (i.y - t.y) * aspect) >= i.size, "decoy covers the target");
+        if (!i.target) {
+          const d = Math.hypot(i.x - t.x, (i.y - t.y) * aspect);
+          assert.ok(d >= ((i.size + t.size) / 2) * L.clear - 1e-9, "decoy closer to the target than the level allows");
+        }
         if (!L.rotate) assert.equal(i.rot, 0);
       }
     }
