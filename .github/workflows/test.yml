@@ -18,7 +18,7 @@ jobs:
           const missing = [];
           for (const b of boards) {
             for (const id of [b.target, ...b.lookalikes, ...b.decoys]) if (!fs.existsSync('icons/' + id + '.png')) missing.push('icons/' + id + '.png');
-            for (const s of b.scenes) { const p = 'boards/' + b.id + '/scenes/' + s.id + '.webp'; if (!fs.existsSync(p)) missing.push(p); }
+            for (const s of b.scenes) for (const p of (s.parts || ['boards/' + b.id + '/scenes/' + s.id + '.webp'])) if (!fs.existsSync(p)) missing.push(p);
           }
           if (missing.length) { console.error('missing:\n' + missing.join('\n')); process.exit(1); }
           "

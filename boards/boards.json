@@ -1,6 +1,42 @@
 {
   "boards": [
     {
+      "id": "camping",
+      "title": "Momo's tent",
+      "blurb": "Find Momo's peach tent, the one with the peach flag, among the tents at Fuji.",
+      "target": "momo-tent",
+      "lookalikes": ["tent-peach-noflag", "tent-salmon-peach", "tent-pink-strawberry"],
+      "decoys": ["tent-green-dome", "tent-blue-tunnel", "tent-tipi", "tent-yellow-aframe", "tent-red-bell", "tent-khaki-cabin", "tent-orange-dome", "tent-navy-tworoom", "tent-white-glamping", "tent-grey-ridge", "tent-purple-popup", "tent-teal-hex"],
+      "scenes": [
+        { "id": "field", "title": "Fuji field", "area": { "top": 0.2 } },
+        { "id": "lake", "title": "Lake Motosu", "area": { "top": 0.3 } }
+      ]
+    },
+    {
+      "id": "konbini",
+      "title": "Egg sandwich",
+      "blurb": "Find the konbini egg sandwich among the other sandwiches and snacks.",
+      "target": "tamago-sando",
+      "lookalikes": ["potato-sando", "egg-ham-sando", "egg-cucumber-sando"],
+      "decoys": ["onigiri-tuna", "onigiri-salmon", "fruit-sando", "katsu-sando", "melon-pan", "curry-bread", "karaage-cup", "oden-cup", "pudding", "yakisoba-bread", "cup-noodle", "bento"],
+      "scenes": [
+        { "id": "shelf", "title": "Konbini shelf", "area": { "bottom": 0.88 } },
+        { "id": "arcade", "title": "Long arcade", "parts": ["boards/arcade/scenes/part-1.webp", "boards/arcade/scenes/part-2.webp", "boards/arcade/scenes/part-3.webp"] }
+      ]
+    },
+    {
+      "id": "doctor-yellow",
+      "title": "Doctor Yellow",
+      "blurb": "Find the yellow inspection Shinkansen among Japan's trains.",
+      "target": "doctor-yellow",
+      "lookalikes": ["yellow-commuter", "yellow-green-shinkansen", "white-yellow-shinkansen"],
+      "decoys": ["n700s", "e5-hayabusa", "e6-komachi", "s500", "hello-kitty-shinkansen", "hinotori", "rapit", "loop-line-323", "hankyu", "keihan", "steam-loco", "enoden"],
+      "scenes": [
+        { "id": "transit", "title": "Transit", "parts": ["boards/sushiro/scenes/transit.webp"] },
+        { "id": "satellite", "title": "Satellite", "parts": ["boards/sushiro/scenes/satellite.webp"] }
+      ]
+    },
+    {
       "id": "sushiro",
       "title": "Where's Sushiro?",
       "blurb": "Find the red Sushiro ring among Japan's chain-shop logos.",

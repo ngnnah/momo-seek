@@ -6,6 +6,8 @@ Play: https://ngnnah.github.io/momo-seek/
 
 ## How a board is made
 
+Boards so far: Momo's tent (Fuji field, Lake Motosu), Egg sandwich (konbini shelf, long arcade), Doctor Yellow (transit, satellite), Where's Sushiro (street, satellite, transit).
+
 A board is a background scene plus a set of icons. The scene has no icons of its own: the page scatters them on top from the board number (`js/layout.js`), so the game always knows where the target is, and one scene makes endless boards. The scenes are drawn with Codex in the private image-gen repo, concept `seek-scenes`, and copied here as WebP.
 
 Levels (`LEVELS` in `js/layout.js`):
@@ -25,7 +27,13 @@ A link looks like `#sushiro/street/kid/4821`: board, scene, level, board number.
 
 1. Make the scenes (portrait 2:3, no logos or pins in them) and save them as `boards/<board>/scenes/<scene>.webp` (`cwebp -q 80 in.png -o out.webp`).
 2. Put each icon as a square-ish PNG in `icons/<id>.png`.
-3. Add the board to `boards/boards.json`: its target icon, its look-alikes (used more on harder levels) and its other decoys.
+3. Add the board to `boards/boards.json`: its target icon, its look-alikes (used more on harder levels) and its other decoys. A scene may name `parts`, picture paths stacked top to bottom into one tall board (the long arcade) or borrowed from another board, and an `area` (`{"top": 0.2}`) that keeps icons off part of it, such as the sky.
+
+Icons can come from a Codex sticker sheet: 16 die-cut stickers on flat magenta, target first. `tools/cut-stickers.py` keys out the magenta and saves each sticker as a transparent PNG:
+
+```
+uv run --with pillow --with numpy --with scipy tools/cut-stickers.py sheet.png icons name1 name2 ...
+```
 
 ## Checks
 

@@ -44,6 +44,20 @@ for (const [level, L] of Object.entries(LEVELS)) {
   });
 }
 
+test("an area keeps every icon inside its band", () => {
+  for (const level of Object.keys(LEVELS)) {
+    const icons = layout({ board, level, seed: 3030, aspect, area: { top: 0.3, bottom: 0.9 } });
+    for (const i of icons) {
+      assert.ok(i.y * aspect - i.size / 2 >= 0.3 * aspect - 1e-9, `above the band: ${i.y}`);
+      assert.ok(i.y * aspect + i.size / 2 <= 0.9 * aspect + 1e-9, `below the band: ${i.y}`);
+    }
+  }
+});
+
+test("no area gives the same board as before areas existed", () => {
+  assert.deepEqual(layout({ board, level: "kid", seed: 4821, aspect }), layout({ board, level: "kid", seed: 4821, aspect, area: { top: 0, bottom: 1 } }));
+});
+
 test("little has no look-alikes", () => {
   const icons = layout({ board, level: "little", seed: 2024, aspect });
   assert.ok(icons.every((i) => i.target || !board.lookalikes.includes(i.id)));

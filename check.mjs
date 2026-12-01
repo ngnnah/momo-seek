@@ -34,8 +34,8 @@ try {
   if (sw > 390) problems.push(`home is ${sw} px wide, wider than the phone`);
   await page.screenshot({ path: "out/home.png", fullPage: true });
 
-  for (const [scene, level] of [["street", "little"], ["street", "kid"], ["satellite", "grown"], ["transit", "expert"]]) {
-    await page.goto(`${base}#sushiro/${scene}/${level}/4821`, { waitUntil: "networkidle0" });
+  for (const [board, scene, level] of [["sushiro", "street", "little"], ["camping", "field", "kid"], ["konbini", "arcade", "grown"], ["doctor-yellow", "transit", "expert"], ["camping", "lake", "expert"], ["konbini", "shelf", "little"]]) {
+    await page.goto(`${base}#${board}/${scene}/${level}/4821`, { waitUntil: "networkidle0" });
     await page.reload({ waitUntil: "networkidle0" });
     await page.waitForSelector("#start:not([hidden])");
     const w = await page.evaluate(() => document.documentElement.scrollWidth);
@@ -43,7 +43,7 @@ try {
     const broken = await page.evaluate(() => [...document.querySelectorAll("#world img")].filter((i) => !i.naturalWidth).map((i) => i.src));
     if (broken.length) problems.push(`${level}: ${broken.length} images didn't load, e.g. ${broken[0]}`);
     await page.tap("#start .primary");
-    await page.screenshot({ path: `out/${scene}-${level}.png` });
+    await page.screenshot({ path: `out/${board}-${scene}-${level}.png` });
 
     // A tap on empty ground far from Sushiro: one miss after the double-tap wait.
     const far = await page.evaluate(() => {
@@ -56,7 +56,7 @@ try {
     await new Promise((r) => setTimeout(r, 500));
     await page.tap("#hint");
     await new Promise((r) => setTimeout(r, 450));
-    await page.screenshot({ path: `out/${scene}-${level}-hint.png` });
+    await page.screenshot({ path: `out/${board}-${scene}-${level}-hint.png` });
     // A screen point where the given icon is the one on top, inside the board's box; null if none.
     const visible = (sel) =>
       page.evaluate((sel) => {
@@ -102,8 +102,8 @@ try {
     const stats = await page.$eval("#found-stats", (e) => e.textContent);
     const want = `${misses} miss${misses === 1 ? "" : "es"} · 1 hint`;
     if (!stats.includes(want)) problems.push(`${level}: stats read "${stats}", expected "${want}"`);
-    await page.screenshot({ path: `out/${scene}-${level}-found.png` });
-    console.log(`${scene} ${level}: ${stats}`);
+    await page.screenshot({ path: `out/${board}-${scene}-${level}-found.png` });
+    console.log(`${board} ${scene} ${level}: ${stats}`);
   }
 } finally {
   await browser.close();

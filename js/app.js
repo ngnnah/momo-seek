@@ -22,6 +22,9 @@ let game = null; // { spec, board, scene, aspect, target, start, misses, hints, 
 let view = null;
 
 const icon = (id) => `icons/${id}.png`;
+// A scene's pictures: its own `parts` paths (several stack into one tall board, or one borrowed
+// from another board), else boards/<board>/scenes/<scene>.webp.
+const sceneParts = (board, scene) => scene.parts || [`boards/${board.id}/scenes/${scene.id}.webp`];
 const fmt = (ms) => {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -56,7 +59,7 @@ function renderHome() {
         ${b.scenes
           .map(
             (s) => `<label><input type="radio" name="scene" value="${s.id}" ${s.id === lastScene ? "checked" : ""}>
-              <img src="boards/${b.id}/scenes/${s.id}.webp" alt="" loading="lazy"><span>${s.title}</span></label>`,
+              <img src="${sceneParts(b, s)[0]}" alt="" loading="lazy"><span>${s.title}</span></label>`,
           )
           .join("")}
       </fieldset>
@@ -116,17 +119,30 @@ async function renderPlay(spec) {
 
   const world = $("#world");
   world.innerHTML = "";
-  const img = new Image();
-  img.className = "scene";
-  img.alt = "";
-  img.draggable = false;
-  img.src = `boards/${board.id}/scenes/${scene.id}.webp`;
-  await img.decode().catch(() => {});
-  const aspect = img.naturalHeight && img.naturalWidth ? img.naturalHeight / img.naturalWidth : 1.5;
+  // A scene is one picture, or several stacked top to bottom into one tall board.
+  const imgs = await Promise.all(
+    sceneParts(board, scene).map(async (src) => {
+      const img = new Image();
+      img.className = "scene";
+      img.alt = "";
+      img.draggable = false;
+      img.src = src;
+      await img.decode().catch(() => {});
+      return img;
+    }),
+  );
+  const heights = imgs.map((i) => (i.naturalWidth ? i.naturalHeight / i.naturalWidth : 1.5));
+  const aspect = heights.reduce((a, b) => a + b, 0);
   game.aspect = aspect;
-  world.append(img);
+  let top = 0;
+  imgs.forEach((img, k) => {
+    img.style.top = `${(top / aspect) * 100}%`;
+    img.style.height = `${(heights[k] / aspect) * 100}%`;
+    top += heights[k];
+    world.append(img);
+  });
 
-  for (const p of layout({ board, level: spec.level, seed: spec.seed, aspect })) {
+  for (const p of layout({ board, level: spec.level, seed: spec.seed, aspect, area: scene.area })) {
     const pin = document.createElement("div");
     pin.className = LEVELS[spec.level].badge ? "pin" : "pin bare";
     if (p.variant) pin.dataset.variant = p.variant;

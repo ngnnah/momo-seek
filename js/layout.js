@@ -38,7 +38,11 @@ export function newSeed() {
 // board's width (x) and height (y); `size` is the icon's diameter as a fraction of the width.
 // Returns [{ id, x, y, size, rot, target, variant }], the target first; variant is set only on
 // impostors.
-export function layout({ board, level, seed, aspect }) {
+// `area` ({ top, bottom }, fractions of the height) keeps icons off part of a scene, such as
+// the sky above Fuji; without it the whole scene is used.
+export function layout({ board, level, seed, aspect, area = {} }) {
+  const top = (area.top ?? 0) * aspect;
+  const span = ((area.bottom ?? 1) - (area.top ?? 0)) * aspect;
   const L = LEVELS[level];
   if (!L) throw new Error(`unknown level ${level}`);
   const rand = rng(seed * 31 + level.length);
@@ -47,7 +51,7 @@ export function layout({ board, level, seed, aspect }) {
   // Distances are measured in width units, so y is scaled by the aspect.
   const dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * aspect);
   const margin = L.size * (1 + L.jitter) * 0.6;
-  const spot = () => ({ x: margin + rand() * (1 - 2 * margin), y: (margin + rand() * (aspect - 2 * margin)) / aspect });
+  const spot = () => ({ x: margin + rand() * (1 - 2 * margin), y: (top + margin + rand() * (span - 2 * margin)) / aspect });
   const rot = () => (L.rotate ? Math.round((rand() * 2 - 1) * L.rotate) : 0);
 
   const target = { id: board.target, ...spot(), size: sizeOf(), rot: rot(), target: true };

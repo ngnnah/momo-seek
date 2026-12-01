@@ -39,7 +39,8 @@ export class View {
     this.aspect = aspect;
     this.world.style.width = `${this.vw}px`;
     this.world.style.height = `${this.vw * aspect}px`;
-    this.s = this.minScale;
+    // A tall joined board starts at the screen's width, at its top; others start whole.
+    this.s = aspect > 2.2 ? 1 : this.minScale;
     this.x = this.y = 0;
     this.clamp(false);
   }
