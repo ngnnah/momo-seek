@@ -3,15 +3,26 @@
 // (start, a miss, a pinch-free zoom, a hint, a tap on Sushiro, the Found card).
 // Usage: node check.mjs [base url]   (default: serves this folder on port 8765)
 import puppeteer from "puppeteer-core";
-import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
+import { extname, join, normalize } from "node:path";
 import { mkdirSync } from "node:fs";
 
 const CHROME = process.env.CHROME || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 let base = process.argv[2];
 let server;
 if (!base) {
-  server = spawn("python3", ["-m", "http.server", "8765"], { stdio: "ignore" });
-  await new Promise((r) => setTimeout(r, 800));
+  // A small static server for this folder (Python's dropped connections under 400 icons at once).
+  const types = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml" };
+  server = createServer(async (req, res) => {
+    const path = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^\/+/, "") || "index.html";
+    try {
+      const body = await readFile(join(process.cwd(), path.endsWith("/") ? path + "index.html" : path));
+      res.writeHead(200, { "content-type": types[extname(path)] || "application/octet-stream" }).end(body);
+    } catch {
+      res.writeHead(404).end();
+    }
+  }).listen(8765);
   base = "http://localhost:8765/";
 }
 mkdirSync("out", { recursive: true });
@@ -34,7 +45,7 @@ try {
   if (sw > 390) problems.push(`home is ${sw} px wide, wider than the phone`);
   await page.screenshot({ path: "out/home.png", fullPage: true });
 
-  for (const [board, scene, level] of [["sushiro", "street", "little"], ["camping", "field", "kid"], ["konbini", "arcade", "grown"], ["doctor-yellow", "transit", "expert"], ["reef", "reef", "kid"], ["camping", "reef", "expert"], ["sushiro", "shelf", "grown"]]) {
+  for (const [board, scene, level] of [["sushiro", "street", "little"], ["camping", "field", "kid"], ["konbini", "arcade", "grown"], ["doctor-yellow", "transit", "expert"], ["reef", "reef", "kid"], ["camping", "reef", "expert"], ["sushiro", "shelf", "grown"], ["momo-sock", "castle-park", "kid"], ["dad-glasses", "play-corner", "expert"], ["family-bike", "castle-park", "grown"], ["reef", "aquarium", "kid"]]) {
     await page.goto(`${base}#${board}/${scene}/${level}/4821`, { waitUntil: "networkidle0" });
     await page.reload({ waitUntil: "networkidle0" });
     await page.waitForSelector("#start:not([hidden])");
@@ -107,7 +118,7 @@ try {
   }
 } finally {
   await browser.close();
-  server?.kill();
+  server?.close();
 }
 if (problems.length) {
   console.log("PROBLEMS\n" + problems.join("\n"));

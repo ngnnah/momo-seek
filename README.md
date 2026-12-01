@@ -6,7 +6,7 @@ Play: https://ngnnah.github.io/momo-seek/
 
 ## How a board is made
 
-Any thing to find goes on any place (`catalog.json`): sets (Momo's tent, Clownfish, Egg sandwich, Doctor Yellow, Sushiro) and scenes (Long arcade and Long reef, each three pictures joined; Fuji field, Lake Motosu, Konbini shelf, Street, Satellite, Transit). Home has Surprise me for a random pair.
+Any thing to find goes on any place (`catalog.json`). Things: Momo's sock, Dad's glasses, Our bike, Momo's tent, Clownfish, Egg sandwich, Doctor Yellow, Sushiro. Places: Osaka Castle Park, Osaka aquarium, Long arcade and Long reef (each three pictures joined), Momo's play corner, Fuji field, Lake Motosu, Konbini shelf, Street, Satellite, Transit. Home has Surprise me for a random pair.
 
 A board is a background scene plus a set of icons. The scene has no icons of its own: the page scatters them on top from the board number (`js/layout.js`), so the game always knows where the target is, and one scene makes endless boards. The scenes are drawn with Codex in the private image-gen repo, concept `seek-scenes`, and copied here as WebP.
 

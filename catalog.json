@@ -1,6 +1,27 @@
 {
   "sets": [
     {
+      "id": "momo-sock",
+      "title": "Momo's sock",
+      "target": "momo-sock",
+      "lookalikes": ["sock-strawberry", "sock-plain", "sock-cream-peach"],
+      "decoys": ["mitten", "bootie", "bib", "rattle", "pacifier", "teether", "sun-hat", "plush-bunny", "burp-cloth", "baby-spoon", "sippy-cup", "board-book"]
+    },
+    {
+      "id": "dad-glasses",
+      "title": "Dad's glasses",
+      "target": "dad-glasses",
+      "lookalikes": ["round-sunglasses", "oval-glasses", "gold-round-glasses"],
+      "decoys": ["square-glasses", "cateye-glasses", "red-readers", "aviators", "sport-sunglasses", "halfrim-glasses", "kids-glasses", "rimless-glasses", "swim-goggles", "ski-goggles", "3d-glasses", "safety-glasses"]
+    },
+    {
+      "id": "family-bike",
+      "title": "Our bike",
+      "target": "family-bike",
+      "lookalikes": ["bike-grey-seat", "bike-mint-noseat", "bike-cream-peach"],
+      "decoys": ["bike-black-city", "road-bike", "kids-bike", "mountain-bike", "ebike-two-seats", "folding-bike", "cargo-bike", "rental-bike", "tandem", "tricycle", "kick-scooter", "bmx"]
+    },
+    {
       "id": "camping",
       "title": "Momo's tent",
       "target": "momo-tent",
@@ -37,6 +58,9 @@
     }
   ],
   "scenes": [
+    { "id": "castle-park", "title": "Osaka Castle Park", "parts": ["castle-park-1", "castle-park-2", "castle-park-3"], "area": { "top": 0.02 } },
+    { "id": "aquarium", "title": "Osaka aquarium", "parts": ["aquarium-1", "aquarium-2", "aquarium-3"] },
+    { "id": "play-corner", "title": "Momo's play corner" },
     { "id": "arcade", "title": "Long arcade", "parts": ["arcade-1", "arcade-2", "arcade-3"] },
     { "id": "reef", "title": "Long reef", "parts": ["reef-1", "reef-2", "reef-3"] },
     { "id": "field", "title": "Fuji field", "area": { "top": 0.2 } },
