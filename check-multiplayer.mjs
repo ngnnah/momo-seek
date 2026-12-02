@@ -19,7 +19,10 @@ const server = createServer(async (req, res) => {
     res.writeHead(404).end();
   }
 }).listen(8766);
-const base = `http://localhost:8766/?emulator=${PORT}`;
+// With a URL (node check-multiplayer.mjs https://ngnnah.github.io/momo-seek/) it plays on the live
+// site and its real database instead, and skips the rule checks, which write straight to the emulator.
+const LIVE = process.argv[2];
+const base = LIVE ? `${LIVE.replace(/\/?$/, "/")}?` : `http://localhost:8766/?emulator=${PORT}`;
 mkdirSync("out", { recursive: true });
 
 const problems = [];
@@ -182,6 +185,7 @@ try {
   ok(!(await solo.$eval("#find-icon", (i) => !i.naturalWidth)), "solo board icon missing");
 
   // ---- database rules, straight at the emulator ----
+  if (LIVE) throw "live"; // no rule checks against the real database
   const B = `http://127.0.0.1:${PORT}`, NS = "?ns=momo-seek-game-default-rtdb";
   const T = { ".sv": "timestamp" };
   const put = async (p, v, m = "PUT") => (await fetch(`${B}/${p}.json${NS}`, { method: m, body: JSON.stringify(v) })).status;
@@ -216,6 +220,8 @@ try {
   await rule("a result for another round", await put("rooms/ZZZZ2/results/2/p8abcdef", { ms: 100, misses: 0, hints: 0, at: T }), false);
   await rule("a hint", await put("rooms/ZZZZ2/players/p1abcdef/hint", 1), true);
   await rule("a hint of 9", await put("rooms/ZZZZ2/players/p1abcdef/hint", 9), false);
+} catch (e) {
+  if (e !== "live") throw e;
 } finally {
   await browser.close();
   server.close();
