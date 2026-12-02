@@ -89,6 +89,7 @@ function onPlay(e) {
 
 function stopTimer() {
   if (game?.timer) clearInterval(game.timer);
+  if (game?.foundTimer) clearTimeout(game.foundTimer); // a win's Found card still waiting to show
 }
 
 async function renderPlay(spec) {
@@ -235,7 +236,7 @@ function win(pin) {
   bits.push(game.misses === 1 ? "1 miss" : `${game.misses} misses`);
   if (game.hints) bits.push(game.hints === 1 ? "1 hint" : `${game.hints} hints`);
   $("#found-stats").textContent = bits.join(" · ");
-  setTimeout(() => ($("#found").hidden = false), 900);
+  game.foundTimer = setTimeout(() => ($("#found").hidden = false), 900);
 }
 
 function hint() {
