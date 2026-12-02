@@ -27,10 +27,11 @@
     },
     {
       "id": "find-momo",
-      "title": "Find Momo (the horse)",
-      "target": "zodiac-horse",
+      "title": "Find Momo (the little foal)",
+      "target": "foal-peach",
       "lookalikes": [],
       "decoys": [
+        "zodiac-horse",
         "zodiac-pig",
         "zodiac-rat",
         "zodiac-ox",
@@ -45,7 +46,8 @@
         "zodiac-cat",
         "zodiac-panda",
         "zodiac-frog",
-        "zodiac-fox"
+        "zodiac-fox",
+        "mama-horse"
       ],
       "scale": 1.4,
       "variants": []
