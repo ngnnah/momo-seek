@@ -45,7 +45,7 @@ try {
   if (sw > 390) problems.push(`home is ${sw} px wide, wider than the phone`);
   await page.screenshot({ path: "out/home.png", fullPage: true });
 
-  for (const [board, scene, level] of [["sushiro", "street", "little"], ["camping", "field", "kid"], ["konbini", "arcade", "grown"], ["doctor-yellow", "transit", "expert"], ["reef", "reef", "kid"], ["camping", "reef", "expert"], ["sushiro", "shelf", "grown"], ["momo-sock", "castle-park", "kid"], ["dad-glasses", "play-corner", "expert"], ["family-bike", "castle-park", "grown"], ["reef", "aquarium", "kid"], ["find-dad", "castle-park", "kid"], ["find-momo", "play-corner", "expert"], ["find-mom", "aquarium", "grown"]]) {
+  for (const [board, scene, level] of [["sushiro", "street", "little"], ["camping", "field", "kid"], ["konbini", "arcade", "grown"], ["doctor-yellow", "transit", "expert"], ["reef", "reef", "kid"], ["camping", "reef", "expert"], ["sushiro", "shelf", "grown"], ["momo-sock", "castle-park", "kid"], ["dad-glasses", "play-corner", "expert"], ["family-bike", "castle-park", "grown"], ["reef", "aquarium", "kid"], ["find-dad", "castle-park", "kid"], ["find-momo", "play-corner", "expert"], ["find-mom", "aquarium", "grown"], ["momo-boss", "street", "kid"], ["momo-boss", "castle-park", "expert"]]) {
     await page.goto(`${base}#${board}/${scene}/${level}/4821`, { waitUntil: "networkidle0" });
     await page.reload({ waitUntil: "networkidle0" });
     await page.waitForSelector("#start:not([hidden])");
