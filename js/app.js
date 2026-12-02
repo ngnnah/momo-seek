@@ -117,7 +117,7 @@ async function renderPlay(spec) {
   $("#clock").textContent = "0:00";
   $("#found").hidden = true;
   $("#start").hidden = false;
-  $("#start-btn").textContent = "Tap to start";
+  $("#start-btn").textContent = "Loading…";
 
   const world = $("#world");
   world.innerHTML = "";
@@ -169,11 +169,13 @@ async function renderPlay(spec) {
   game.notThese.hidden = !used.size;
   if (used.size) game.notThese.insertAdjacentHTML("afterbegin", "<small>Not these:</small>");
   view.reset(aspect);
+  $("#start-btn").textContent = "Tap to start";
   // ?auto skips the start card (for check.sh's screenshots).
   if (new URLSearchParams(location.search).has("auto")) begin();
 }
 
 function begin() {
+  if (!game?.target) return; // the board hasn't drawn yet: no clock, nothing to hint at
   $("#start").hidden = true;
   if (game.start) return; // a peek from the Find button: back to the board, the clock still running
   $("#start-btn").textContent = "Keep looking";
