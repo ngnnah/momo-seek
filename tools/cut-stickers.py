@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Cuts a Codex sticker sheet (die-cut stickers on flat magenta) into one transparent PNG each.
 
-    uv run --with pillow --with numpy --with scipy tools/cut-stickers.py SHEET.png OUT_DIR name1 name2 ...
+    uv run --with pillow --with numpy --with scipy tools/cut-stickers.py [--grid COLSxROWS] SHEET.png OUT_DIR name1 name2 ...
 
 Stickers are found as the shapes left after the magenta is keyed out, sorted in reading order
 (rows top to bottom, then left to right) and saved as OUT_DIR/<name>.png, at most 256 px.
 Names are given in that same order; with fewer names than stickers the rest are skipped,
 and the script says how many it found so a count that's off is caught.
+--grid 3x4 is for a sheet laid out in an even grid whose stickers nearly touch or have loose bits
+(sparkles, speed lines) outside their white outline: every piece goes to the grid cell its centre
+falls in, and each cell is one sticker.
 """
 import sys
 from pathlib import Path
@@ -25,14 +28,26 @@ def magenta_alpha(rgb: np.ndarray) -> np.ndarray:
 
 
 def main() -> None:
-    if len(sys.argv) < 4:
+    args = sys.argv[1:]
+    grid = None
+    if args[:1] == ["--grid"]:
+        grid, args = tuple(int(v) for v in args[1].lower().split("x")), args[2:]
+    if len(args) < 3:
         sys.exit(__doc__)
-    sheet, out, names = Path(sys.argv[1]), Path(sys.argv[2]), sys.argv[3:]
+    sheet, out, names = Path(args[0]), Path(args[1]), args[2:]
     im = np.asarray(Image.open(sheet).convert("RGB"))
     alpha = magenta_alpha(im)
     solid = alpha > 0.5
     solid = ndimage.binary_fill_holes(ndimage.binary_opening(solid, iterations=2))
     labels, n = ndimage.label(solid)
+    if grid:
+        # Relabel every piece by the grid cell its centre falls in.
+        cols, rows_n = grid
+        cell = np.zeros(n + 1, dtype=np.int32)
+        for i, (cy, cx) in enumerate(ndimage.center_of_mass(solid, labels, range(1, n + 1)), start=1):
+            cell[i] = 1 + min(int(cy * rows_n / im.shape[0]), rows_n - 1) * cols + min(int(cx * cols / im.shape[1]), cols - 1)
+        labels = cell[labels]
+        n = cols * rows_n
     min_area = im.shape[0] * im.shape[1] * 0.002
     boxes = []
     for i, sl in enumerate(ndimage.find_objects(labels), start=1):
