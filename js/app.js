@@ -89,6 +89,7 @@ function onPlay(e) {
 
 function stopTimer() {
   if (game?.timer) clearInterval(game.timer);
+  if (game?.foundTimer) clearTimeout(game.foundTimer); // a win's Found card still waiting to show
 }
 
 async function renderPlay(spec) {
@@ -117,7 +118,7 @@ async function renderPlay(spec) {
   $("#clock").textContent = "0:00";
   $("#found").hidden = true;
   $("#start").hidden = false;
-  $("#start-btn").textContent = "Tap to start";
+  $("#start-btn").textContent = "Loading…";
 
   const world = $("#world");
   world.innerHTML = "";
@@ -169,11 +170,13 @@ async function renderPlay(spec) {
   game.notThese.hidden = !used.size;
   if (used.size) game.notThese.insertAdjacentHTML("afterbegin", "<small>Not these:</small>");
   view.reset(aspect);
+  $("#start-btn").textContent = "Tap to start";
   // ?auto skips the start card (for check.sh's screenshots).
   if (new URLSearchParams(location.search).has("auto")) begin();
 }
 
 function begin() {
+  if (!game?.target) return; // the board hasn't drawn yet: no clock, nothing to hint at
   $("#start").hidden = true;
   if (game.start) return; // a peek from the Find button: back to the board, the clock still running
   $("#start-btn").textContent = "Keep looking";
@@ -233,7 +236,7 @@ function win(pin) {
   bits.push(game.misses === 1 ? "1 miss" : `${game.misses} misses`);
   if (game.hints) bits.push(game.hints === 1 ? "1 hint" : `${game.hints} hints`);
   $("#found-stats").textContent = bits.join(" · ");
-  setTimeout(() => ($("#found").hidden = false), 900);
+  game.foundTimer = setTimeout(() => ($("#found").hidden = false), 900);
 }
 
 function hint() {
