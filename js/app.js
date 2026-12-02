@@ -1,5 +1,6 @@
 import { LEVELS, layout, newSeed, encode, decode } from "./layout.js";
 import { View } from "./view.js";
+import * as room from "./room.js";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const store = {
@@ -67,8 +68,13 @@ function renderHome() {
     <div class="go">
       <label class="num">Board number <input name="seed" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="new"></label>
       <button type="button" id="shuffle">Surprise me</button>
+      <button type="button" id="together">Play together</button>
       <button class="primary" type="submit">Play</button>
     </div>`;
+  $("#together").addEventListener("click", () => {
+    const f = new FormData(form);
+    room.create({ board: f.get("set"), scene: f.get("scene"), level: f.get("level"), seed: Number(f.get("seed")) || newSeed() });
+  });
   $("#shuffle").addEventListener("click", () => {
     $(`input[name=set][value="${pick(SETS).id}"]`, form).checked = true;
     $(`input[name=scene][value="${pick(SCENES).id}"]`, form).checked = true;
@@ -90,9 +96,10 @@ function onPlay(e) {
 function stopTimer() {
   if (game?.timer) clearInterval(game.timer);
   if (game?.foundTimer) clearTimeout(game.foundTimer); // a win's Found card still waiting to show
+  if (game?.arm) clearInterval(game.arm);
 }
 
-async function renderPlay(spec) {
+async function renderPlay(spec, mpInfo = null) {
   // The link's first part names the set; links from before sets and scenes were split read the same.
   const board = SETS.find((b) => b.id === spec.board);
   const scene = SCENES.find((s) => s.id === spec.scene);
@@ -102,12 +109,19 @@ async function renderPlay(spec) {
     return;
   }
   stopTimer();
+  clearInterval(game?.arm);
   document.body.dataset.screen = "play";
-  const g = (game = { spec, board, scene, start: 0, misses: 0, hints: 0, timer: null, found: false });
+  const g = (game = { spec, board, scene, start: 0, misses: 0, hints: 0, timer: null, found: false, mp: mpInfo });
+  $("#giveup").hidden = !mpInfo;
+  $("#together-start").hidden = !!mpInfo;
+  $("#start-count").hidden = true;
+  $("#start-btn").hidden = false;
+  $("#scores").hidden = true;
+  syncHint();
 
   const L = LEVELS[spec.level];
   $("#play-title").textContent = `${board.title}`;
-  $("#play-sub").textContent = `${scene.title} · ${L.label} · board ${spec.seed}`;
+  $("#play-sub").textContent = `${mpInfo ? `Round ${mpInfo.round} of ${mpInfo.rounds} · ` : ""}${scene.title} · ${L.label} · board ${spec.seed}`;
   $("#find-icon").src = icon(board.target);
   $("#start-icon").src = icon(board.target);
   // "Not these": the look-alikes this level actually uses, so the telling detail is clear before the clock runs.
@@ -171,16 +185,43 @@ async function renderPlay(spec) {
   if (used.size) game.notThese.insertAdjacentHTML("afterbegin", "<small>Not these:</small>");
   view.reset(aspect);
   $("#start-btn").textContent = "Tap to start";
+  if (mpInfo) return armRound(g);
   // ?auto skips the start card (for check.sh's screenshots).
   if (new URLSearchParams(location.search).has("auto")) begin();
 }
 
-function begin() {
+// Playing together: the card counts down to the room's start time, then everyone's clock runs from it.
+function armRound(g) {
+  const mp = g.mp;
+  if (mp.done) {
+    g.found = true; // already found it before a reload: the scoreboard shows
+    $("#start").hidden = true;
+    $("#clock").textContent = "";
+    return;
+  }
+  $("#start-btn").hidden = true;
+  const count = $("#start-count");
+  count.hidden = false;
+  $("#start-num").textContent = g.spec.seed;
+  const tick = () => {
+    if (game !== g) return clearInterval(g.arm);
+    const left = mp.goAt - performance.now();
+    if (left > 0) return (count.textContent = `Round ${mp.round} of ${mp.rounds} · starting in ${Math.ceil(left / 1000)}`);
+    clearInterval(g.arm);
+    count.hidden = true;
+    begin(mp.goAt);
+  };
+  g.arm = setInterval(tick, 100);
+  tick();
+}
+
+function begin(startAt) {
   if (!game?.target) return; // the board hasn't drawn yet: no clock, nothing to hint at
   $("#start").hidden = true;
   if (game.start) return; // a peek from the Find button: back to the board, the clock still running
   $("#start-btn").textContent = "Keep looking";
-  game.start = performance.now();
+  $("#start-btn").hidden = false;
+  game.start = typeof startAt === "number" ? startAt : performance.now();
   game.timer = setInterval(() => ($("#clock").textContent = fmt(performance.now() - game.start)), 250);
 }
 
@@ -236,11 +277,18 @@ function win(pin) {
   bits.push(game.misses === 1 ? "1 miss" : `${game.misses} misses`);
   if (game.hints) bits.push(game.hints === 1 ? "1 hint" : `${game.hints} hints`);
   $("#found-stats").textContent = bits.join(" · ");
+  if (game.mp) return game.mp.finish({ ms, misses: game.misses, hints: game.hints }); // the room shows the scoreboard
   game.foundTimer = setTimeout(() => ($("#found").hidden = false), 900);
 }
 
 function hint() {
   if (!game || game.found || !game.start) return;
+  // Together, each player gets one hint for the whole match: the widest ring (the first one).
+  if (game.mp) {
+    if (!game.mp.hintAllowed()) return toast("Your hint is used");
+    game.mp.useHint();
+    game.mp.spent = true;
+  }
   game.hints++;
   const t = game.target;
   // The first hint rings a wide area, the next ones tighter, never centred on the target.
@@ -260,11 +308,31 @@ function hint() {
   ring.style.top = `${cy * 100}%`;
   // Bring the ringed area into view, filling most of the screen's width.
   view.focus(cx, cy, Math.max(view.minScale, 0.8 / (radius * 2)));
+  syncHint();
 }
 
-async function share() {
-  const url = location.href;
-  const text = `${game.board.title} ${game.scene.title}, ${LEVELS[game.spec.level].label}, board ${game.spec.seed}`;
+// Together, the Hint button shows when this player's one hint is spent.
+function syncHint() {
+  const b = $("#hint");
+  const spent = !!game?.mp && (game.mp.spent || !game.mp.hintAllowed());
+  b.textContent = spent ? "Hint used" : "Hint";
+  b.classList.toggle("spent", spent);
+}
+
+async function giveUp() {
+  if (!game?.mp || game.found || !game.start) return;
+  game.found = true;
+  clearTimeout(game.pendingMiss);
+  stopTimer();
+  game.mp.finish({ ms: -1, misses: game.misses, hints: game.hints });
+}
+
+async function share(url, text) {
+  if (typeof url !== "string") {
+    // called from a click (the event comes first): this board's link, or the room's
+    if (game?.mp) [url, text] = [game.mp.link, "Momo Seek, play together"];
+    else [url, text] = [location.href, `${game.board.title} ${game.scene.title}, ${LEVELS[game.spec.level].label}, board ${game.spec.seed}`];
+  }
   if (navigator.share) {
     try {
       await navigator.share({ title: "Momo Seek", text, url });
@@ -288,6 +356,14 @@ function again() {
 // ---------- wiring ----------
 
 function route() {
+  const m = /^#room\/([A-Za-z0-9]{5})$/.exec(location.hash);
+  if (m) {
+    stopTimer();
+    game = null;
+    room.enter(m[1].toUpperCase());
+    return;
+  }
+  room.leave();
   const spec = decode(location.hash);
   if (spec) renderPlay(spec);
   else renderHome();
@@ -298,7 +374,24 @@ async function main() {
   const catalog = await (await fetch("catalog.json")).json();
   SETS = catalog.sets;
   SCENES = catalog.scenes;
+  room.init({
+    store,
+    toast,
+    share,
+    catalog: () => ({ sets: SETS, scenes: SCENES }),
+    showScreen: (name) => {
+      if (name === "room") {
+        stopTimer();
+        game = null;
+      }
+      document.body.dataset.screen = name;
+    },
+    playRound: (spec, info) => renderPlay(spec, info),
+    roomChanged: syncHint,
+  });
   $("#picker").addEventListener("submit", onPlay);
+  $("#giveup").addEventListener("click", giveUp);
+  $("#together-start").addEventListener("click", () => game && room.create(game.spec));
   view = new View($("#field"), $("#world"), { onTap, onDoubleTap });
   $("#zoom-in").addEventListener("click", () => view.zoomBy(1.8));
   $("#zoom-out").addEventListener("click", () => view.zoomBy(1 / 1.8));

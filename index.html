@@ -17,6 +17,8 @@
     <form id="picker" class="board-card"></form>
   </main>
 
+  <main id="room-screen"><div id="room-body"></div></main>
+
   <main id="play-screen">
     <header class="bar">
       <button id="home" class="icon-btn" aria-label="Home">‹</button>
@@ -27,6 +29,7 @@
       <button id="find" class="find" aria-label="Show what to find">Find <img id="find-icon" alt=""></button>
       <button id="hint">Hint</button>
       <button id="share">Share</button>
+      <button id="giveup" hidden>Give up</button>
     </div>
     <div class="stage">
       <div id="field"><div id="world"></div></div>
@@ -42,7 +45,9 @@
         <img id="start-icon" class="big" alt="">
         <p>Find this one.</p>
         <div id="not-these" class="not-these"></div>
+        <p id="start-count" class="count" hidden></p>
         <button id="start-btn" class="primary">Tap to start</button>
+        <button id="together-start">Play together</button>
       </div>
     </div>
 
@@ -56,6 +61,8 @@
       </div>
     </div>
   </main>
+
+  <div id="scores" class="overlay" hidden><div class="card"></div></div>
 
   <div id="toast" hidden></div>
 </body>

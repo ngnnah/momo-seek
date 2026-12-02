@@ -55,6 +55,9 @@
             },
             "$other": {
               ".validate": false
+            },
+            "hint": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
             }
           }
         },
@@ -62,7 +65,7 @@
           "$round": {
             ".validate": "$round.matches(/^[1-5]$/)",
             "$pid": {
-              ".write": "root.child('rooms/'+$code+'/created').val() > now - 86400000 && !data.exists()",
+              ".write": "root.child('rooms/'+$code+'/created').val() > now - 86400000 && !data.exists() && $round === root.child('rooms/'+$code+'/round').val() + ''",
               ".validate": "$pid.matches(/^[a-z0-9]{6,36}$/) && newData.hasChildren(['ms', 'misses', 'hints', 'at']) && newData.child('ms').val() <= now - root.child('rooms/'+$code).child('startAt').val()",
               "ms": {
                 ".validate": "newData.isNumber() && newData.val() >= -1 && newData.val() <= 3600000"

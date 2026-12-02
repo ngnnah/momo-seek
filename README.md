@@ -35,6 +35,12 @@ Icons can come from a Codex sticker sheet: 16 die-cut stickers on flat magenta, 
 uv run --with pillow --with numpy --with scipy tools/cut-stickers.py sheet.png icons name1 name2 ...
 ```
 
+## Playing together
+
+Home has Play together: it makes a room for the chosen board and shows a lobby with the room's link (Share). Players open it, type a name (no sign-up) and join; the first to tap Start starts a best-of-3 or best-of-5 for everyone, each phone counting down from the room's server start time. Every round has a new place and a new thing to find (a fixed shuffle seeded by the room, never repeating within a match; the level stays the host's). Each player gets one hint for the whole match, always the widest ring. A round's score is the time plus 2 s a miss and 5 s a hint; the fastest wins the round, more than half the rounds (or the lower total time after all of them) wins the match. Solo play and all board links are unchanged, and the Firebase SDK is only loaded when a room opens.
+
+The code: `js/match.js` (round plan, scoring, hint allowance; pure, tested in `tests/match.test.mjs`), `js/mp.js` (Realtime Database), `js/room.js` (lobby and scoreboards), `database.rules.json` (rooms only under `/rooms/<code>`, validated shapes, ignored after a day). The database is its own Firebase project, `momo-seek-game`, separate from the family photo app. `check-multiplayer.mjs` plays a match with two phones on the Firebase emulator and tries the rules directly: `firebase emulators:exec --only database --project momo-seek-game "node check-multiplayer.mjs"` (needs Java).
+
 ## Checks
 
 `npm test` runs the board-layout tests (also on GitHub for every push). `npm run check` plays a round of each level on an emulated phone in Chrome (start, a miss, a hint, zoom, the find) and saves screenshots in `out/`; GitHub runs it too and keeps the screenshots.

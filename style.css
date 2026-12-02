@@ -45,7 +45,11 @@ button {
 button.primary { background: var(--green); color: var(--green-ink); border-color: transparent; font-weight: 600; }
 
 body[data-screen="home"] #play-screen,
-body[data-screen="play"] #home-screen { display: none; }
+body[data-screen="home"] #room-screen,
+body[data-screen="play"] #home-screen,
+body[data-screen="play"] #room-screen,
+body[data-screen="room"] #home-screen,
+body[data-screen="room"] #play-screen { display: none; }
 
 /* ---------- home ---------- */
 #home-screen { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
@@ -141,3 +145,32 @@ body[data-screen="play"] { overflow: hidden; overscroll-behavior: none; }
 .not-these span { position: relative; width: 56px; height: 56px; border-radius: 50%; background: #fff; box-shadow: var(--shadow); display: grid; place-items: center; }
 .not-these img { width: 80%; height: 80%; object-fit: contain; opacity: 0.85; }
 .not-these span::after { content: ""; position: absolute; inset: 6px; background: linear-gradient(45deg, transparent 46%, #d9534f 46%, #d9534f 54%, transparent 54%); }
+
+/* ---------- playing together ---------- */
+#room-screen { max-width: 640px; margin: 0 auto; padding: 24px 16px 48px; }
+.code { letter-spacing: 0.12em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.players { display: flex; flex-wrap: wrap; gap: 8px; }
+.players legend { width: 100%; }
+.players span { padding: 6px 12px; border-radius: 999px; background: var(--blue); }
+.players span.away { opacity: 0.5; }
+.players small { color: var(--soft); }
+.rounds { display: flex; gap: 8px; flex-wrap: wrap; }
+.rounds legend { width: 100%; }
+.rounds label span { display: block; padding: 6px 18px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer; }
+.rounds label:has(input:checked) span { background: var(--yellow); border-color: transparent; font-weight: 600; }
+.rounds input:disabled + span { cursor: default; }
+.rules-note { color: var(--soft); font-size: 14px; margin: 14px 0 0; }
+#room-body > button { margin-top: 4px; }
+#room-body .num input { width: 100%; }
+#room-body .board-card > .num + button { margin-top: 10px; }
+.count { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.count[hidden] { display: none; }
+#start-btn[hidden], #together-start[hidden], #giveup[hidden] { display: none; }
+#hint.spent { opacity: 0.55; }
+.score { width: 100%; border-collapse: collapse; text-align: left; }
+.score th { font-size: 12px; font-weight: 400; color: var(--soft); padding: 2px 4px; }
+.score td { padding: 6px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+.score td small, .score td b { display: block; }
+.score small { color: var(--soft); font-size: 12px; }
+.score td:nth-child(3), .score th:nth-child(3) { text-align: right; }
+.score tr.win td { background: var(--yellow); }

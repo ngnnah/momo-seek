@@ -6,6 +6,8 @@ export const MISS_COST = 2000; // each miss adds this to a player's time
 export const HINT_COST = 5000; // each hint adds this
 export const GAVE_UP = -1; // a result's ms when the player gave up
 
+import { rng } from "./layout.js";
+
 const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I
 export const ROOM_CODE = /^[A-HJ-NP-Z2-9]{5}$/;
 
@@ -27,6 +29,32 @@ export function roundSeeds(base, rounds) {
     seeds.push(s);
   }
   return seeds;
+}
+
+// In compete mode a player gets one hint for the whole match, always the widest ring.
+export const HINTS_PER_MATCH = 1;
+export const hintAllowed = (used) => used < HINTS_PER_MATCH;
+
+// Every round of a match: { board, scene, level, seed }. Round 1 is the room's own board (the one
+// in the shared link); each later round has a different thing to find and a different place, never
+// one already used in the match, and a new seed; the level stays the host's. A fixed shuffle seeded
+// by the room's seed, so every phone gets the same rounds. `setIds` and `sceneIds` are the catalog's
+// ids in catalog order; if a match has more rounds than ids, the ids start over.
+export function roundPlan(room, rounds, setIds, sceneIds) {
+  const rand = rng(room.seed + 7);
+  const order = (ids, first) => {
+    const rest = ids.filter((i) => i !== first);
+    for (let i = rest.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [rest[i], rest[j]] = [rest[j], rest[i]];
+    }
+    const seq = [first, ...rest];
+    return (n) => seq[n % seq.length];
+  };
+  const set = order(setIds, room.board);
+  const scene = order(sceneIds, room.scene);
+  const seeds = roundSeeds(room.seed, rounds);
+  return seeds.map((seed, i) => ({ board: set(i), scene: scene(i), level: room.level, seed }));
 }
 
 // A result is { ms, misses, hints }; ms is GAVE_UP when the player gave up.

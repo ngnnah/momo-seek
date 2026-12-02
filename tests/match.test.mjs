@@ -82,3 +82,39 @@ test("who must report: online players and anyone who already has", () => {
   const players = { a: { online: true }, b: { online: false }, c: { online: false } };
   assert.deepEqual(expectedPlayers(players, { c: R(1000) }).sort(), ["a", "c"]);
 });
+
+import { roundPlan, hintAllowed, HINTS_PER_MATCH } from "../js/match.js";
+import { readFileSync } from "node:fs";
+const catalog = JSON.parse(readFileSync(new URL("../catalog.json", import.meta.url)));
+const setIds = catalog.sets.map((s) => s.id);
+const sceneIds = catalog.scenes.map((s) => s.id);
+
+test("the round plan: same on every phone, round 1 is the room's board, no set or place repeats", () => {
+  assert.ok(setIds.includes("momo-boss"));
+  for (const seed of [1000, 4821, 9999, 77]) {
+    for (const [board, scene] of [["sushiro", "street"], ["momo-boss", sceneIds.at(-1)]]) {
+      const room = { board, scene, level: "grown", seed };
+      const plan = roundPlan(room, 5, setIds, sceneIds);
+      assert.deepEqual(plan, roundPlan(room, 5, setIds, sceneIds));
+      assert.deepEqual(plan[0], room);
+      assert.equal(new Set(plan.map((r) => r.board)).size, 5);
+      assert.equal(new Set(plan.map((r) => r.scene)).size, 5);
+      assert.equal(new Set(plan.map((r) => r.seed)).size, 5);
+      assert.ok(plan.every((r) => r.level === "grown" && setIds.includes(r.board) && sceneIds.includes(r.scene)));
+      assert.deepEqual(roundPlan(room, 3, setIds, sceneIds), plan.slice(0, 3));
+    }
+  }
+  assert.notDeepEqual(roundPlan({ board: "sushiro", scene: "street", level: "kid", seed: 1 }, 3, setIds, sceneIds), roundPlan({ board: "sushiro", scene: "street", level: "kid", seed: 2 }, 3, setIds, sceneIds));
+});
+
+test("a short catalog starts over rather than failing", () => {
+  const plan = roundPlan({ board: "a", scene: "x", level: "kid", seed: 5 }, 5, ["a", "b"], ["x", "y", "z"]);
+  assert.equal(plan.length, 5);
+  assert.equal(plan[0].board, "a");
+});
+
+test("compete mode allows one hint for the whole match", () => {
+  assert.equal(HINTS_PER_MATCH, 1);
+  assert.equal(hintAllowed(0), true);
+  assert.equal(hintAllowed(1), false);
+});
