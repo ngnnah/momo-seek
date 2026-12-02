@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { roundSeeds, adjusted, roundOutcome, matchStatus, expectedPlayers, newRoomCode, ROOM_CODE, GAVE_UP } from "../js/match.js";
+import { roundSeeds, adjusted, roundOutcome, matchStatus, expectedPlayers, GAVE_UP } from "../js/match.js";
 import { decode } from "../js/layout.js";
 
 test("round 1 is the room's own board; the rest are the same on every phone and never repeat", () => {
@@ -13,10 +13,6 @@ test("round 1 is the room's own board; the rest are the same on every phone and 
     for (const s of a.slice(1)) assert.ok(s >= 1000 && s <= 9999);
   }
   assert.notDeepEqual(roundSeeds(4821, 3), roundSeeds(4822, 3));
-});
-
-test("room codes use the safe alphabet and the rules' pattern", () => {
-  for (let i = 0; i < 200; i++) assert.match(newRoomCode(), ROOM_CODE);
 });
 
 test("a room link is not mistaken for a board link", () => {

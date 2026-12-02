@@ -1,6 +1,8 @@
 // Game-flow check on an emulated phone: home -> play -> start -> miss -> hint -> win -> new board,
-// Back/forward, reload, typed board numbers, bad links, Find peek, stale timers, console errors.
-// Usage: node check-flow.mjs   (serves this folder on port 8766; CHROME=... overrides the browser)
+// Back/forward, reload, game names (made, typed, a friend's), solo with no database, bad links, Find peek,
+// stale timers, console errors.
+// Usage: firebase emulators:exec --only database --project momo-seek-game "node check-flow.mjs"
+// (serves this folder on port 8766; CHROME=... overrides the browser; the database is the emulator)
 import puppeteer from "puppeteer-core";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
@@ -16,7 +18,10 @@ const server = createServer(async (req, res) => {
     res.writeHead(404).end();
   }
 }).listen(8766);
-const base = "http://localhost:8766/";
+const PORT = Number(process.env.EMULATOR_PORT || 9000);
+const base = `http://localhost:8766/?emulator=${PORT}`;
+const DB = `http://127.0.0.1:${PORT}`;
+const gameRecord = async (name) => (await fetch(`${DB}/games/${name}.json?ns=momo-seek-game-default-rtdb`)).json();
 
 const problems = [];
 const ok = (cond, msg) => {
@@ -27,7 +32,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: process.env.CI ? ["--no-sandbox"] : [] });
 
 async function phone(opts = {}) {
-  const page = await browser.newPage();
+  const page = await (opts.isolated ? await browser.createBrowserContext() : browser).newPage(); // isolated: its own storage, like a friend's phone
   await page.emulate({
     viewport: { width: 390, height: 844, deviceScaleFactor: 1, isMobile: true, hasTouch: true },
     userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
@@ -83,12 +88,15 @@ try {
     ok(s.screen === "home", "opens on the home picker");
     await page.evaluate(() => {
       for (const [n, v] of [["set", "sushiro"], ["scene", "street"], ["level", "little"]]) document.querySelector(`input[name=${n}][value=${v}]`).checked = true;
-      document.querySelector("input[name=seed]").value = "4821";
     });
     await page.tap("#picker .primary");
     await ready(page);
     s = await state(page);
-    ok(s.hash === "#sushiro/street/little/4821", `typed board number gives the expected hash (${s.hash})`);
+    ok(/^#g\/[a-z]+-[a-z]+$/.test(s.hash), `Play makes a named game (${s.hash})`);
+    const name1 = s.hash.slice(3);
+    ok(/^Game [A-Z]+ [A-Z]+$/.test(await page.$eval("#start .card p", (e) => e.textContent)), "the start card shows the game name");
+    ok(s.sub.endsWith(name1.toUpperCase().replace("-", " ")), `the board's subtitle ends with the name (${s.sub})`);
+    ok((await gameRecord(name1))?.status === "active" && (await gameRecord(name1)).mode === "solo", "the solo game is written as active when the board opens");
     ok(s.startShown && s.clock === "0:00", "start card shows, clock at 0:00");
     const first = s.pins;
     await page.tap("#start-btn");
@@ -112,15 +120,20 @@ try {
     ok((await page.$$(".hint-ring")).length === 1, "a second hint moves the one ring");
     await winRound(page);
     ok(await found(page), "tapping the target wins");
+    ok((await page.$eval("#found-name", (e) => e.textContent)) === `Game ${name1.toUpperCase().replace("-", " ")}`, "the Found card shows the game name");
+    await sleep(600);
+    const rec = await gameRecord(name1);
+    ok(rec.status === "completed" && rec.result.ms > 0 && rec.result.misses === 1 && rec.result.hints === 2 && rec.ended, `finding it marks the game completed with time, misses and hints (${JSON.stringify(rec)})`);
     const stats = await page.$eval("#found-stats", (e) => e.textContent);
     ok(/1 miss · 2 hints$/.test(stats) || /· 1 miss · 2 hints/.test(stats), `stats read "${stats}"`);
     ok((await page.$(".hint-ring")) === null, "hint ring is gone after the win");
 
     await page.tap("#again");
-    await page.waitForFunction(() => location.hash !== "#sushiro/street/little/4821" && document.querySelector("#start:not([hidden])") && document.querySelector("#start-btn").textContent !== "Loading…");
+    await page.waitForFunction((h) => location.hash !== h && document.querySelector("#start:not([hidden])") && document.querySelector("#start-btn").textContent !== "Loading…", {}, `#g/${name1}`);
     await ready(page);
     s = await state(page);
-    ok(/^#sushiro\/street\/little\/\d+$/.test(s.hash) && s.hash !== "#sushiro/street/little/4821", `New board: new seed, same set/scene/level (${s.hash})`);
+    ok(/^#g\/[a-z]+-[a-z]+$/.test(s.hash) && s.hash !== `#g/${name1}`, `New board: a new named game (${s.hash})`);
+    ok((await gameRecord(s.hash.slice(3))).board.level === "little" && (await gameRecord(s.hash.slice(3))).board.scene === "street", "New board: same set, scene and level");
     ok(s.startShown && !s.foundShown && s.clock === "0:00", "New board: start card, Found card hidden, clock reset");
     ok(s.pins !== first, "New board: a different layout");
     await page.tap("#start-btn");
@@ -135,6 +148,57 @@ try {
     const picks = await page.evaluate(() => ["set", "scene", "level"].map((n) => document.querySelector(`input[name=${n}]:checked`).value).join("/"));
     ok(picks === "sushiro/street/little", `home remembers the last picks (${picks})`);
     ok(page.errors.length === 0, `no console errors in the main round: ${page.errors.join("; ")}`);
+    await page.close();
+
+    // A friend, picks different, types the name in any case with a space: the exact same board.
+    const friend = await phone({ isolated: true });
+    await friend.goto(base, { waitUntil: "networkidle0" });
+    ok((await friend.$eval("input[name=level]:checked", (i) => i.value)) === "kid", "the friend's own pick is Kid, not Little");
+    await friend.type("input[name=game]", name1.replace("-", "  ").toUpperCase());
+    await friend.tap("#picker .primary");
+    await ready(friend);
+    const fs = await state(friend);
+    ok(fs.hash === `#g/${name1}`, `a typed name opens that game (${fs.hash})`);
+    ok(fs.pins === first, "a friend's typed name gives the identical board, though their picks differ");
+    ok(/Little/.test(fs.sub), `the friend's board is the game's level, not theirs (${fs.sub})`);
+    // the finished game is not changed by the friend playing it again
+    await friend.tap("#start-btn");
+    await winRound(friend);
+    await found(friend);
+    await sleep(600);
+    ok((await gameRecord(name1)).result.ms === rec.result.ms, "a friend finishing a finished game leaves its record alone");
+    // the Games list shows it, and a bad name is refused
+    await friend.tap("#found-home");
+    await friend.waitForSelector("#games li.completed");
+    ok((await friend.$eval("#games", (e) => e.textContent)).includes(name1.toUpperCase().replace("-", " ")), "the Games list shows the finished game");
+    await sleep(800);
+    await friend.type("input[name=game]", "plugh xyzzy");
+    await friend.tap("#picker .primary");
+    await sleep(300);
+    ok(/No game has that name/.test((await state(friend)).toast) && (await state(friend)).screen === "home", "an unknown name is refused on home");
+    await friend.$eval("input[name=game]", (i) => (i.value = ""));
+    await friend.type("input[name=game]", "tiny turtle");
+    await friend.tap("#picker .primary");
+    await friend.waitForFunction(() => /No game called TINY TURTLE/.test(document.querySelector("#toast").textContent) || document.body.dataset.screen === "play");
+    ok(friend.errors.length === 0, `no console errors for the friend: ${friend.errors.join("; ")}`);
+    await friend.close();
+  }
+
+  // 1b. No database: solo play still works with the plain board link and no name, and no Games list.
+  {
+    const page = await phone();
+    await page.goto("http://localhost:8766/?offline", { waitUntil: "networkidle0" });
+    await sleep(500);
+    ok((await page.$eval("#games", (e) => e.hidden)) === true, "no database: no Games list");
+    await page.tap("#picker .primary");
+    await ready(page);
+    const s = await state(page);
+    ok(/^#[a-z0-9-]+\/[a-z0-9-]+\/[a-z]+\/\d+$/.test(s.hash), `no database: the plain board link opens (${s.hash})`);
+    ok(/board \d+$/.test(s.sub) && /^Board/.test(await page.$eval("#start .card p", (e) => e.textContent)), "no database: the board is shown by its number");
+    await page.tap("#start-btn");
+    await winRound(page);
+    ok(await found(page), "no database: finding it still works");
+    ok(page.errors.length === 0, `no console errors with no database: ${page.errors.join("; ")}`);
     await page.close();
   }
 

@@ -174,3 +174,24 @@ body[data-screen="play"] { overflow: hidden; overscroll-behavior: none; }
 .score small { color: var(--soft); font-size: 12px; }
 .score td:nth-child(3), .score th:nth-child(3) { text-align: right; }
 .score tr.win td { background: var(--yellow); }
+
+/* ---------- games list ---------- */
+#games h2 { margin: 0 0 8px; font-size: 20px; }
+#games h3 { margin: 14px 0 6px; font-size: 13px; color: var(--soft); font-weight: 600; }
+#games button { margin-top: 12px; }
+ul.games { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+ul.games a { display: grid; grid-template-columns: 1fr auto; gap: 0 10px; align-items: center; padding: 8px 12px; border-radius: 12px; background: var(--bg); color: var(--ink); text-decoration: none; }
+ul.games b { letter-spacing: 0.06em; font-size: 15px; }
+ul.games span { grid-column: 1; color: var(--soft); font-size: 13px; }
+ul.games em { grid-column: 2; grid-row: 1 / 3; font-style: normal; font-size: 13px; padding: 3px 10px; border-radius: 999px; background: var(--blue); }
+ul.games li.active em { background: var(--green); color: var(--green-ink); }
+ul.games li.cancelled { opacity: 0.6; }
+ul.games li.cancelled em { background: var(--yellow); }
+
+/* ---------- lobby: a level for each round ---------- */
+.levels-by-round { display: grid; gap: 6px; }
+.levels-by-round legend { width: 100%; }
+.levels-by-round .lv { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.levels-by-round select { flex: 1; max-width: 14em; font: inherit; font-size: 16px; padding: 0.35em 0.6em; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.levels-by-round button { justify-self: start; margin-top: 4px; }
+.levels-by-round small { color: var(--soft); }

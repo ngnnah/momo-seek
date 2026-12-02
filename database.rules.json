@@ -2,11 +2,15 @@
   "rules": {
     ".read": false,
     ".write": false,
-    "rooms": {
-      "$code": {
-        ".read": "data.child('created').val() > now - 86400000",
+    "games": {
+      ".indexOn": [
+        "created"
+      ],
+      ".read": "query.orderByChild == 'created' && query.limitToLast <= 30",
+      "$name": {
+        ".read": true,
         ".write": "!data.exists() && newData.exists()",
-        ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{5}$/) && newData.hasChildren(['created', 'board', 'rounds', 'host'])",
+        ".validate": "$name.matches(/^[a-z]{2,12}-[a-z]{2,12}$/) && newData.hasChildren(['created', 'board', 'mode', 'status', 'host']) && (newData.child('mode').val() === 'solo' || (newData.child('rounds').exists() && newData.child('play').exists())) && ((newData.child('status').val() === 'active') === !newData.child('ended').exists())",
         "created": {
           ".validate": "newData.val() === now"
         },
@@ -28,36 +32,79 @@
             ".validate": false
           }
         },
-        "rounds": {
-          ".write": "root.child('rooms/'+$code+'/created').val() > now - 86400000 && !root.child('rooms/'+$code).child('round').exists()",
-          ".validate": "newData.val() === 3 || newData.val() === 5"
+        "mode": {
+          ".validate": "newData.val() === 'solo' || newData.val() === 'together'"
+        },
+        "status": {
+          ".write": "data.val() === 'active'",
+          ".validate": "(!data.exists() && newData.val() === 'active') || (data.val() === 'active' && (newData.val() === 'completed' || newData.val() === 'cancelled'))"
+        },
+        "ended": {
+          ".write": "!data.exists() && root.child('games/'+$name+'/status').val() === 'active'",
+          ".validate": "newData.val() === now"
+        },
+        "winner": {
+          ".write": "!data.exists() && root.child('games/'+$name+'/status').val() === 'active'",
+          ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40"
         },
         "host": {
           ".validate": "newData.isString() && newData.val().length <= 36"
         },
+        "result": {
+          ".write": "!data.exists() && root.child('games/'+$name+'/created').val() > now - 86400000 && root.child('games/'+$name+'/mode').val() === 'solo'",
+          ".validate": "newData.hasChildren(['ms', 'misses', 'hints'])",
+          "ms": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 86400000"
+          },
+          "misses": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999"
+          },
+          "hints": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 99"
+          },
+          "$other": {
+            ".validate": false
+          }
+        },
+        "rounds": {
+          ".write": "root.child('games/'+$name+'/created').val() > now - 86400000 && !root.child('games/'+$name).child('round').exists()",
+          ".validate": "newData.val() === 3 || newData.val() === 5"
+        },
+        "play": {
+          ".write": "root.child('games/'+$name+'/created').val() > now - 86400000 && !root.child('games/'+$name).child('round').exists()",
+          ".validate": "newData.val() === 'compete' || newData.val() === 'fun'"
+        },
         "round": {
-          ".write": "root.child('rooms/'+$code+'/created').val() > now - 86400000",
+          ".write": "root.child('games/'+$name+'/created').val() > now - 86400000",
           ".validate": "newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1 && newData.val() <= newData.parent().child('rounds').val() && newData.parent().child('startAt').val() === now"
         },
         "startAt": {
-          ".write": "root.child('rooms/'+$code+'/created').val() > now - 86400000",
+          ".write": "root.child('games/'+$name+'/created').val() > now - 86400000",
           ".validate": "newData.val() === now"
         },
         "players": {
           "$pid": {
-            ".write": "root.child('rooms/'+$code+'/created').val() > now - 86400000",
             ".validate": "$pid.matches(/^[a-z0-9]{6,36}$/) && newData.hasChildren(['name', 'online'])",
             "name": {
+              ".write": "root.child('games/'+$name+'/created').val() > now - 86400000",
               ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 16"
             },
             "online": {
+              ".write": "root.child('games/'+$name+'/created').val() > now - 86400000",
               ".validate": "newData.isBoolean()"
+            },
+            "hint": {
+              ".write": "root.child('games/'+$name+'/created').val() > now - 86400000",
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
+            },
+            "levels": {
+              "$n": {
+                ".write": "root.child('games/'+$name+'/created').val() > now - 86400000 && !root.child('games/'+$name).child('round').exists()",
+                ".validate": "$n.matches(/^[1-5]$/) && (newData.val() === 'little' || newData.val() === 'kid' || newData.val() === 'grown' || newData.val() === 'expert')"
+              }
             },
             "$other": {
               ".validate": false
-            },
-            "hint": {
-              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5"
             }
           }
         },
@@ -65,8 +112,8 @@
           "$round": {
             ".validate": "$round.matches(/^[1-5]$/)",
             "$pid": {
-              ".write": "root.child('rooms/'+$code+'/created').val() > now - 86400000 && !data.exists() && $round === root.child('rooms/'+$code+'/round').val() + ''",
-              ".validate": "$pid.matches(/^[a-z0-9]{6,36}$/) && newData.hasChildren(['ms', 'misses', 'hints', 'at']) && newData.child('ms').val() <= now - root.child('rooms/'+$code).child('startAt').val()",
+              ".write": "root.child('games/'+$name+'/created').val() > now - 86400000 && !data.exists() && $round === root.child('games/'+$name+'/round').val() + ''",
+              ".validate": "$pid.matches(/^[a-z0-9]{6,36}$/) && newData.hasChildren(['ms', 'misses', 'hints', 'at']) && newData.child('ms').val() <= now - root.child('games/'+$name).child('startAt').val()",
               "ms": {
                 ".validate": "newData.isNumber() && newData.val() >= -1 && newData.val() <= 3600000"
               },
@@ -87,6 +134,12 @@
         },
         "$other": {
           ".validate": false
+        },
+        "levels": {
+          "$n": {
+            ".write": "root.child('games/'+$name+'/created').val() > now - 86400000 && !root.child('games/'+$name).child('round').exists()",
+            ".validate": "$n.matches(/^[1-5]$/) && (newData.val() === 'little' || newData.val() === 'kid' || newData.val() === 'grown' || newData.val() === 'expert')"
+          }
         }
       }
     }

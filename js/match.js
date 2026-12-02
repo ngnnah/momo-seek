@@ -8,14 +8,6 @@ export const GAVE_UP = -1; // a result's ms when the player gave up
 
 import { rng } from "./layout.js";
 
-const ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O, 1/I
-export const ROOM_CODE = /^[A-HJ-NP-Z2-9]{5}$/;
-
-export function newRoomCode(rand = Math.random) {
-  let s = "";
-  for (let i = 0; i < 5; i++) s += ALPHABET[Math.floor(rand() * ALPHABET.length)];
-  return s;
-}
 
 // The boards of a match: round 1 is the room's own board (the one in the shared link), the rest
 // are derived from it, so every phone gets the same sequence and none repeats. Seeds look like
@@ -102,4 +94,39 @@ export function matchStatus(rounds, played, pids) {
 // Who must report in the current round: the players who are still online, and anyone who has.
 export function expectedPlayers(players = {}, results = {}) {
   return Object.keys(players).filter((p) => players[p].online !== false || results[p]);
+}
+
+// ---- how a together game is played ----
+// "compete": one wide hint per match, round winners, a champion. "fun": hints as in solo play,
+// no ranking, no winner, no champion, and each player may set their own levels. Easier levels start
+// as fun, since those games are usually played with children.
+export const PLAY = ["compete", "fun"];
+export const defaultPlay = (level) => (level === "little" || level === "kid" ? "fun" : "compete");
+export const isFun = (game) => game?.play === "fun";
+
+// Levels by round. The host sets `game.levels` ({ "1": "little", ... }); a round without one takes the
+// round before it, the first the game's own level, so changing best-of 3 to 5 fills new rounds with the last.
+// In a fun game each player may override rounds in `players[pid].levels`; the rest follow the host's.
+export const LEVEL_IDS = ["little", "kid", "grown", "expert"];
+export function hostLevels(game) {
+  const out = [];
+  for (let n = 1; n <= game.rounds; n++) out.push(game.levels?.[n] || out[n - 2] || game.board.level);
+  return out;
+}
+export function roundLevels(game, pid) {
+  const host = hostLevels(game);
+  return isFun(game) ? host.map((l, i) => game.players?.[pid]?.levels?.[i + 1] || l) : host;
+}
+export const roundLevel = (game, pid, round) => roundLevels(game, pid)[round - 1];
+// "Ramp up": easiest to hardest.
+export const rampLevels = (rounds) => (rounds === 5 ? ["little", "kid", "kid", "grown", "expert"] : ["little", "kid", "grown"].slice(0, rounds));
+
+// A fun round: who found it, who gave up, who is still looking (no order of finishing).
+export function funRound(expected, results = {}) {
+  const found = [], gaveUp = [], looking = [];
+  for (const p of new Set([...expected, ...Object.keys(results)])) {
+    const r = results[p];
+    (!r ? looking : r.ms === GAVE_UP ? gaveUp : found).push(p);
+  }
+  return { found, gaveUp, looking, complete: expected.length > 0 && expected.every((p) => results[p]) };
 }

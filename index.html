@@ -13,8 +13,9 @@
 <body data-screen="home">
   <main id="home-screen">
     <h1>Momo Seek</h1>
-    <p class="lede">Find the one icon in the crowd. Same board number, same board on every phone: play together on a call.</p>
+    <p class="lede">Find the one icon in the crowd. Every game has a two-word name: say it on a call and friends get the same board.</p>
     <form id="picker" class="board-card"></form>
+    <section id="games" class="board-card" hidden></section>
   </main>
 
   <main id="room-screen"><div id="room-body"></div></main>
@@ -41,7 +42,7 @@
 
     <div id="start" class="overlay">
       <div class="card">
-        <p>Board <b id="start-num"></b></p>
+        <p><span id="start-label">Board</span> <b id="start-num"></b></p>
         <img id="start-icon" class="big" alt="">
         <p>Find this one.</p>
         <div id="not-these" class="not-these"></div>
@@ -54,6 +55,7 @@
     <div id="found" class="overlay" hidden>
       <div class="card">
         <h2>Found it!</h2>
+        <p id="found-name" class="count"></p>
         <p id="found-stats"></p>
         <button id="again" class="primary">New board</button>
         <button id="found-share">Share this board</button>

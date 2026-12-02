@@ -23,7 +23,7 @@ if (!base) {
       res.writeHead(404).end();
     }
   }).listen(8765);
-  base = "http://localhost:8765/";
+  base = "http://localhost:8765/?offline"; // the phone check never touches the database;
 }
 mkdirSync("out", { recursive: true });
 

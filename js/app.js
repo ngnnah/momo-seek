@@ -1,6 +1,9 @@
 import { LEVELS, layout, newSeed, encode, decode } from "./layout.js";
 import { View } from "./view.js";
 import * as room from "./room.js";
+import * as mp from "./mp.js";
+import { displayName, parseGameName } from "./names.js";
+import { gameStatus, listGames } from "./games.js";
 
 const $ = (sel, el = document) => el.querySelector(sel);
 const store = {
@@ -27,6 +30,7 @@ const icon = (id) => `icons/${id}.png`;
 // A scene's pictures: its `parts` (several stack top to bottom into one tall board), else scenes/<id>.webp.
 const sceneParts = (scene) => (scene.parts || [scene.id]).map((p) => `scenes/${p}.webp`);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const fmt = (ms) => {
   const s = Math.floor(ms / 1000);
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -66,29 +70,113 @@ function renderHome() {
         .join("")}
     </fieldset>
     <div class="go">
-      <label class="num">Board number <input name="seed" inputmode="numeric" pattern="[0-9]*" maxlength="6" placeholder="new"></label>
+      <label class="num">Game name <input name="game" maxlength="30" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="new, or HAPPY PEACH"></label>
       <button type="button" id="shuffle">Surprise me</button>
       <button type="button" id="together">Play together</button>
       <button class="primary" type="submit">Play</button>
     </div>`;
   $("#together").addEventListener("click", () => {
     const f = new FormData(form);
-    room.create({ board: f.get("set"), scene: f.get("scene"), level: f.get("level"), seed: Number(f.get("seed")) || newSeed() });
+    room.create({ board: f.get("set"), scene: f.get("scene"), level: f.get("level"), seed: newSeed() });
   });
   $("#shuffle").addEventListener("click", () => {
     $(`input[name=set][value="${pick(SETS).id}"]`, form).checked = true;
     $(`input[name=scene][value="${pick(SCENES).id}"]`, form).checked = true;
   });
+  showGames(++gamesToken);
+}
+
+// ---------- the Games list ----------
+
+let gamesToken = 0;
+async function showGames(token) {
+  const box = $("#games");
+  box.hidden = false;
+  box.innerHTML = "<h2>Games</h2><p class='lede'>Loading…</p>";
+  let map;
+  try {
+    map = await mp.within(8000, mp.recentGames());
+  } catch {
+    if (token === gamesToken) box.hidden = true; // no database: no list, play carries on
+    return;
+  }
+  if (token !== gamesToken) return;
+  const now = mp.serverNow();
+  const { open, recent } = listGames(map, now);
+  const title = (g) => `${SETS.find((t) => t.id === g.board.board)?.title ?? g.board.board} · ${SCENES.find((c) => c.id === g.board.scene)?.title ?? g.board.scene}`;
+  const result = (g) => {
+    if (g.state === "cancelled") return "cancelled";
+    if (g.state === "active") return g.mode === "solo" ? "playing" : "waiting";
+    if (g.mode === "solo") return g.result ? fmt(g.result.ms) : "done";
+    return g.winner ? `${esc(g.winner)} won` : "just for fun";
+  };
+  const row = (g, tag) =>
+    `<li class="${g.state}"><a href="#g/${g.name}"><b>${displayName(g.name)}</b><span>${esc(title(g))} · ${g.mode === "together" ? `${Object.keys(g.players || {}).length} playing` : "solo"}</span><em>${tag}</em></a></li>`;
+  box.innerHTML = `<h2>Games</h2>
+    ${open.length ? `<h3>Join a game</h3><ul class="games">${open.map((g) => row(g, "Join")).join("")}</ul>` : ""}
+    ${recent.length ? `<h3>Recent</h3><ul class="games">${recent.map((g) => row(g, result(g))).join("")}</ul>` : open.length ? "" : "<p class='lede'>No games yet.</p>"}
+    <button type="button" id="games-refresh">Refresh</button>`;
+  $("#games-refresh").addEventListener("click", () => showGames(++gamesToken));
 }
 
 function onPlay(e) {
   e.preventDefault();
   const f = new FormData(e.target);
-  const spec = { board: f.get("set"), scene: f.get("scene"), level: f.get("level"), seed: Number(f.get("seed")) || newSeed() };
+  const typed = String(f.get("game") || "").trim();
+  if (typed) {
+    // A game name opens that game's exact board, whatever is picked above.
+    const name = parseGameName(typed);
+    if (!name) return toast("No game has that name");
+    location.hash = `g/${name}`;
+    return;
+  }
+  const spec = { board: f.get("set"), scene: f.get("scene"), level: f.get("level"), seed: newSeed() };
   store.set("set", spec.board);
   store.set("scene", spec.scene);
   store.set("level", spec.level);
-  location.hash = encode(spec);
+  startSolo(spec);
+}
+
+// A solo game is named when its board opens. If the database doesn't answer in a moment, the plain
+// board link opens instead: solo never waits on the network.
+let starting = false;
+async function startSolo(spec) {
+  if (starting) return;
+  starting = true;
+  let hash = encode(spec);
+  try {
+    hash = `g/${await mp.within(3000, mp.createGame(spec, room.pid(), { mode: "solo" }))}`;
+  } catch {}
+  starting = false;
+  location.hash = hash;
+}
+
+// #g/<name>: a game by its name. A together game opens its lobby, a solo game its exact board.
+let routeToken = 0;
+async function openGame(name, token) {
+  stopTimer();
+  game = null;
+  room.leave();
+  document.body.dataset.screen = "room";
+  $("#room-body").innerHTML = "<p class='lede'>Opening the game…</p>";
+  let g;
+  try {
+    g = await mp.within(8000, mp.getGame(name));
+  } catch {
+    if (token !== routeToken) return;
+    toast("Can't reach the game server");
+    location.hash = "";
+    return;
+  }
+  if (token !== routeToken) return;
+  if (!g) {
+    toast(`No game called ${displayName(name)}`);
+    location.hash = "";
+    return;
+  }
+  if (g.mode === "together") return room.enter(name);
+  // Only its maker's phone records the result, and only while the game is active.
+  renderPlay(g.board, null, { name, record: g.host === room.pid() && gameStatus(g, mp.serverNow()) === "active" });
 }
 
 // ---------- play ----------
@@ -99,7 +187,7 @@ function stopTimer() {
   if (game?.arm) clearInterval(game.arm);
 }
 
-async function renderPlay(spec, mpInfo = null) {
+async function renderPlay(spec, mpInfo = null, solo = null) {
   // The link's first part names the set; links from before sets and scenes were split read the same.
   const board = SETS.find((b) => b.id === spec.board);
   const scene = SCENES.find((s) => s.id === spec.scene);
@@ -111,7 +199,7 @@ async function renderPlay(spec, mpInfo = null) {
   stopTimer();
   clearInterval(game?.arm);
   document.body.dataset.screen = "play";
-  const g = (game = { spec, board, scene, start: 0, misses: 0, hints: 0, timer: null, found: false, mp: mpInfo });
+  const g = (game = { spec, board, scene, start: 0, misses: 0, hints: 0, timer: null, found: false, mp: mpInfo, solo, name: mpInfo?.name || solo?.name || null });
   $("#giveup").hidden = !mpInfo;
   $("#together-start").hidden = !!mpInfo;
   $("#start-count").hidden = true;
@@ -121,14 +209,16 @@ async function renderPlay(spec, mpInfo = null) {
 
   const L = LEVELS[spec.level];
   $("#play-title").textContent = `${board.title}`;
-  $("#play-sub").textContent = `${mpInfo ? `Round ${mpInfo.round} of ${mpInfo.rounds} · ` : ""}${scene.title} · ${L.label} · board ${spec.seed}`;
+  $("#play-sub").textContent = `${mpInfo ? `Round ${mpInfo.round} of ${mpInfo.rounds} · ` : ""}${scene.title} · ${L.label} · ${g.name ? displayName(g.name) : `board ${spec.seed}`}`;
   $("#find-icon").src = icon(board.target);
   $("#start-icon").src = icon(board.target);
   // "Not these": the look-alikes this level actually uses, so the telling detail is clear before the clock runs.
   const used = new Set();
   game.notThese = $("#not-these");
   game.notThese.innerHTML = "";
-  $("#start-num").textContent = spec.seed;
+  $("#start-label").textContent = g.name ? "Game" : "Board";
+  $("#start-num").textContent = g.name ? displayName(g.name) : spec.seed;
+  $("#found-name").textContent = g.name ? `Game ${displayName(g.name)}` : "";
   $("#clock").textContent = "0:00";
   $("#found").hidden = true;
   $("#start").hidden = false;
@@ -202,11 +292,10 @@ function armRound(g) {
   $("#start-btn").hidden = true;
   const count = $("#start-count");
   count.hidden = false;
-  $("#start-num").textContent = g.spec.seed;
   const tick = () => {
     if (game !== g) return clearInterval(g.arm);
     const left = mp.goAt - performance.now();
-    if (left > 0) return (count.textContent = `Round ${mp.round} of ${mp.rounds} · starting in ${Math.ceil(left / 1000)}`);
+    if (left > 0) return (count.textContent = `Round ${mp.round} of ${mp.rounds} · ${LEVELS[g.spec.level].label} · starting in ${Math.ceil(left / 1000)}`);
     clearInterval(g.arm);
     count.hidden = true;
     begin(mp.goAt);
@@ -278,6 +367,7 @@ function win(pin) {
   if (game.hints) bits.push(game.hints === 1 ? "1 hint" : `${game.hints} hints`);
   $("#found-stats").textContent = bits.join(" · ");
   if (game.mp) return game.mp.finish({ ms, misses: game.misses, hints: game.hints }); // the room shows the scoreboard
+  if (game.solo?.record) mp.finishSolo(game.name, { ms, misses: game.misses, hints: game.hints }).catch(() => {});
   game.foundTimer = setTimeout(() => ($("#found").hidden = false), 900);
 }
 
@@ -287,7 +377,7 @@ function hint() {
   if (game.mp) {
     if (!game.mp.hintAllowed()) return toast("Your hint is used");
     game.mp.useHint();
-    game.mp.spent = true;
+    if (!game.mp.fun) game.mp.spent = true; // just for fun: hints as in solo play, as many as wanted
   }
   game.hints++;
   const t = game.target;
@@ -330,8 +420,8 @@ async function giveUp() {
 async function share(url, text) {
   if (typeof url !== "string") {
     // called from a click (the event comes first): this board's link, or the room's
-    if (game?.mp) [url, text] = [game.mp.link, "Momo Seek, play together"];
-    else [url, text] = [location.href, `${game.board.title} ${game.scene.title}, ${LEVELS[game.spec.level].label}, board ${game.spec.seed}`];
+    if (game?.mp) [url, text] = [game.mp.link, `Momo Seek, game ${displayName(game.name)}`];
+    else [url, text] = [location.href, `${game.name ? `${displayName(game.name)}: ` : ""}${game.board.title} ${game.scene.title}, ${LEVELS[game.spec.level].label}${game.name ? "" : `, board ${game.spec.seed}`}`];
   }
   if (navigator.share) {
     try {
@@ -350,17 +440,19 @@ async function share(url, text) {
 }
 
 function again() {
-  location.hash = encode({ ...game.spec, seed: newSeed() });
+  startSolo({ ...game.spec, seed: newSeed() });
 }
 
 // ---------- wiring ----------
 
 function route() {
-  const m = /^#room\/([A-Za-z0-9]{5})$/.exec(location.hash);
-  if (m) {
-    stopTimer();
-    game = null;
-    room.enter(m[1].toUpperCase());
+  const token = ++routeToken;
+  const m = /^#(?:g|room)\/([A-Za-z]+-[A-Za-z]+)$/.exec(location.hash);
+  if (m) return openGame(m[1].toLowerCase(), token);
+  if (location.hash.startsWith("#room/")) {
+    // a link from before games had names: those rooms are gone
+    toast("That room is gone");
+    location.hash = "";
     return;
   }
   room.leave();

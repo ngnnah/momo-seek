@@ -1,8 +1,8 @@
-01:56:45.442 [NamespaceSystem-akka.actor.default-dispatcher-4] INFO akka.event.slf4j.Slf4jLogger - Slf4jLogger started
-01:56:45.586 [main] INFO com.firebase.server.forge.App$ - Listening at 127.0.0.1:9000
-01:56:46.014 [NamespaceSystem-akka.actor.default-dispatcher-4] INFO com.firebase.core.namespace.NamespaceActor - momo-seek-game-default-rtdb successfully activated FBKV (SurveyIdle(0)) wait: 108ms, init: 0ms
-01:56:46.112 [NamespaceSystem-blocking-namespace-operation-dispatcher-6] INFO com.firebase.core.namespace.StateManager - Namespace momo-seek-game-default-rtdb status Active to Active
-01:57:34.617 [Thread-0] INFO com.firebase.server.forge.App$ - Attempting graceful shutdown.
-01:57:34.632 [NamespaceSystem-akka.actor.default-dispatcher-10] INFO com.firebase.core.namespace.Terminator$Terminator - 1 actors left to terminate: momo-seek-game-default-rtdb
-01:57:34.635 [NamespaceSystem-akka.actor.default-dispatcher-11] INFO com.firebase.core.namespace.NamespaceActor - stopped namespace actor for momo-seek-game-default-rtdb
-01:57:34.638 [Thread-0] INFO com.firebase.server.forge.App$ - Graceful shutdown complete.
+02:36:37.733 [NamespaceSystem-akka.actor.default-dispatcher-4] INFO akka.event.slf4j.Slf4jLogger - Slf4jLogger started
+02:36:37.817 [main] INFO com.firebase.server.forge.App$ - Listening at 127.0.0.1:9000
+02:36:38.155 [NamespaceSystem-akka.actor.default-dispatcher-4] INFO com.firebase.core.namespace.NamespaceActor - momo-seek-game-default-rtdb successfully activated FBKV (SurveyIdle(0)) wait: 54ms, init: 0ms
+02:36:38.219 [NamespaceSystem-blocking-namespace-operation-dispatcher-6] INFO com.firebase.core.namespace.StateManager - Namespace momo-seek-game-default-rtdb status Active to Active
+02:37:26.511 [Thread-0] INFO com.firebase.server.forge.App$ - Attempting graceful shutdown.
+02:37:26.532 [NamespaceSystem-akka.actor.default-dispatcher-9] INFO com.firebase.core.namespace.Terminator$Terminator - 1 actors left to terminate: momo-seek-game-default-rtdb
+02:37:26.533 [NamespaceSystem-akka.actor.default-dispatcher-5] INFO com.firebase.core.namespace.NamespaceActor - stopped namespace actor for momo-seek-game-default-rtdb
+02:37:26.535 [Thread-0] INFO com.firebase.server.forge.App$ - Graceful shutdown complete.
