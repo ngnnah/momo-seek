@@ -24,7 +24,7 @@
       <span id="clock">0:00</span>
     </header>
     <div class="tools">
-      <span class="find">Find <img id="find-icon" alt=""></span>
+      <button id="find" class="find" aria-label="Show what to find">Find <img id="find-icon" alt=""></button>
       <button id="hint">Hint</button>
       <button id="share">Share</button>
     </div>
@@ -41,7 +41,8 @@
         <p>Board <b id="start-num"></b></p>
         <img id="start-icon" class="big" alt="">
         <p>Find this one.</p>
-        <button class="primary">Tap to start</button>
+        <div id="not-these" class="not-these"></div>
+        <button id="start-btn" class="primary">Tap to start</button>
       </div>
     </div>
 

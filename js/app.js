@@ -108,10 +108,15 @@ async function renderPlay(spec) {
   $("#play-sub").textContent = `${scene.title} · ${L.label} · board ${spec.seed}`;
   $("#find-icon").src = icon(board.target);
   $("#start-icon").src = icon(board.target);
+  // "Not these": the look-alikes this level actually uses, so the telling detail is clear before the clock runs.
+  const used = new Set();
+  game.notThese = $("#not-these");
+  game.notThese.innerHTML = "";
   $("#start-num").textContent = spec.seed;
   $("#clock").textContent = "0:00";
   $("#found").hidden = true;
   $("#start").hidden = false;
+  $("#start-btn").textContent = "Tap to start";
 
   const world = $("#world");
   world.innerHTML = "";
@@ -152,7 +157,13 @@ async function renderPlay(spec) {
     pin.style.setProperty("--rot", `${p.rot}deg`);
     pin.innerHTML = `<img src="${icon(p.id)}" alt="" draggable="false">`;
     world.append(pin);
+    if (!p.target && board.lookalikes.includes(p.id) && !used.has(p.id) && used.size < 3) {
+      used.add(p.id);
+      game.notThese.insertAdjacentHTML("beforeend", `<span><img src="${icon(p.id)}" alt=""></span>`);
+    }
   }
+  game.notThese.hidden = !used.size;
+  if (used.size) game.notThese.insertAdjacentHTML("afterbegin", "<small>Not these:</small>");
   view.reset(aspect);
   // ?auto skips the start card (for check.sh's screenshots).
   if (new URLSearchParams(location.search).has("auto")) begin();
@@ -160,6 +171,8 @@ async function renderPlay(spec) {
 
 function begin() {
   $("#start").hidden = true;
+  if (game.start) return; // a peek from the Find button: back to the board, the clock still running
+  $("#start-btn").textContent = "Keep looking";
   game.start = performance.now();
   game.timer = setInterval(() => ($("#clock").textContent = fmt(performance.now() - game.start)), 250);
 }
@@ -281,6 +294,7 @@ async function main() {
   $("#zoom-in").addEventListener("click", () => view.zoomBy(1.8));
   $("#zoom-out").addEventListener("click", () => view.zoomBy(1 / 1.8));
   $("#start").addEventListener("click", begin);
+  $("#find").addEventListener("click", () => game && !game.found && ($("#start").hidden = false));
   $("#hint").addEventListener("click", hint);
   $("#share").addEventListener("click", share);
   $("#found-share").addEventListener("click", share);

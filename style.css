@@ -88,8 +88,8 @@ body[data-screen="play"] { overflow: hidden; overscroll-behavior: none; }
 .titles small { color: var(--soft); font-size: 13px; }
 #clock { font-variant-numeric: tabular-nums; font-size: 20px; font-weight: 600; }
 .tools { display: flex; gap: 8px; align-items: center; padding: 0 16px 10px; }
-.find { flex: 1; display: flex; align-items: center; gap: 8px; color: var(--soft); }
-.find img { width: 40px; height: 40px; border-radius: 50%; background: #fff; object-fit: contain; padding: 3px; box-shadow: var(--shadow); }
+.find { flex: 1; display: flex; align-items: center; gap: 8px; color: var(--soft); background: none; border: 0; padding: 0; justify-content: flex-start; }
+.find img { width: 52px; height: 52px; border-radius: 50%; background: #fff; object-fit: contain; padding: 3px; box-shadow: var(--shadow); }
 .stage { position: relative; flex: 1; min-height: 0; }
 #field { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; background: var(--line); cursor: grab; }
 #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
@@ -131,5 +131,13 @@ body[data-screen="play"] { overflow: hidden; overscroll-behavior: none; }
 .overlay[hidden] { display: none; }
 .overlay .card { background: var(--card); border-radius: 20px; padding: 24px; text-align: center; width: min(340px, 100%); display: grid; gap: 10px; }
 .overlay .card p, .overlay .card h2 { margin: 0; }
-.overlay .big { width: 110px; height: 110px; justify-self: center; border-radius: 50%; background: #fff; object-fit: contain; padding: 10px; box-shadow: var(--shadow); }
+.overlay .big { width: 150px; height: 150px; justify-self: center; border-radius: 50%; background: #fff; object-fit: contain; padding: 10px; box-shadow: var(--shadow); }
 #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 12px; z-index: 20; max-width: calc(100% - 32px); overflow-wrap: anywhere; }
+
+/* "Not these": the look-alikes in play, crossed out, under the target on the start card. */
+.not-these { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; }
+.not-these[hidden] { display: none; }
+.not-these small { color: var(--soft); width: 100%; }
+.not-these span { position: relative; width: 56px; height: 56px; border-radius: 50%; background: #fff; box-shadow: var(--shadow); display: grid; place-items: center; }
+.not-these img { width: 80%; height: 80%; object-fit: contain; opacity: 0.85; }
+.not-these span::after { content: ""; position: absolute; inset: 6px; background: linear-gradient(45deg, transparent 46%, #d9534f 46%, #d9534f 54%, transparent 54%); }

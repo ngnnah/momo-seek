@@ -53,7 +53,8 @@ try {
     if (w > 390) problems.push(`${level}: play screen is ${w} px wide`);
     const broken = await page.evaluate(() => [...document.querySelectorAll("#world img")].filter((i) => !i.naturalWidth).map((i) => i.src));
     if (broken.length) problems.push(`${level}: ${broken.length} images didn't load, e.g. ${broken[0]}`);
-    await page.tap("#start .primary");
+    await page.screenshot({ path: `out/${board}-${scene}-${level}-start.png` });
+    await page.tap("#start-btn");
     await page.screenshot({ path: `out/${board}-${scene}-${level}.png` });
 
     // A tap on empty ground far from Sushiro: one miss after the double-tap wait.
@@ -87,7 +88,7 @@ try {
       }, sel);
 
     let misses = 1;
-    if (level === "expert") {
+    if (level === "expert" && board !== "dad-glasses") { // glasses have no impostors: their mirror image is the same glasses
       // Tapping an impostor (a changed copy of Sushiro) is a miss, never a win.
       const imp = await visible(".pin[data-variant]");
       if (!imp) problems.push("expert: no impostor visible to tap");

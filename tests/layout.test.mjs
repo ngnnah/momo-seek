@@ -58,6 +58,24 @@ test("no area gives the same board as before areas existed", () => {
   assert.deepEqual(layout({ board, level: "kid", seed: 4821, aspect }), layout({ board, level: "kid", seed: 4821, aspect, area: { top: 0, bottom: 1 } }));
 });
 
+test("a set without the new fields lays out exactly as with their defaults", () => {
+  for (const level of Object.keys(LEVELS)) {
+    const plain = layout({ board, level, seed: 4821, aspect });
+    const explicit = layout({ board: { ...board, scale: 1, lookalikeShare: 1 }, level, seed: 4821, aspect });
+    assert.deepEqual(plain, explicit);
+  }
+});
+
+test("a set can be bigger, with fewer look-alikes and no impostors", () => {
+  const easy = { ...board, scale: 1.6, lookalikeShare: 0.15, variants: [] };
+  const icons = layout({ board: easy, level: "expert", seed: 4821, aspect });
+  assert.equal(icons.filter((i) => i.variant).length, 0);
+  assert.ok(icons.filter((i) => board.lookalikes.includes(i.id) && i.id !== "sushiro").length <= Math.round(LEVELS.expert.lookalikes * 0.15));
+  assert.ok(icons[0].size >= LEVELS.expert.size * 1.6 * (1 - LEVELS.expert.jitter) - 1e-9);
+  const kid = layout({ board: easy, level: "kid", seed: 4821, aspect });
+  assert.equal(kid.filter((i) => board.lookalikes.includes(i.id) && !i.target).length, Math.round(LEVELS.kid.lookalikes * 0.15));
+});
+
 test("little has no look-alikes", () => {
   const icons = layout({ board, level: "little", seed: 2024, aspect });
   assert.ok(icons.every((i) => i.target || !board.lookalikes.includes(i.id)));

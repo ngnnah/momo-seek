@@ -4,70 +4,295 @@
       "id": "momo-sock",
       "title": "Momo's sock",
       "target": "momo-sock",
-      "lookalikes": ["sock-strawberry", "sock-plain", "sock-cream-peach"],
-      "decoys": ["mitten", "bootie", "bib", "rattle", "pacifier", "teether", "sun-hat", "plush-bunny", "burp-cloth", "baby-spoon", "sippy-cup", "board-book"]
+      "lookalikes": [
+        "sock-strawberry",
+        "sock-plain",
+        "sock-cream-peach"
+      ],
+      "decoys": [
+        "mitten",
+        "bootie",
+        "bib",
+        "rattle",
+        "pacifier",
+        "teether",
+        "sun-hat",
+        "plush-bunny",
+        "burp-cloth",
+        "baby-spoon",
+        "sippy-cup",
+        "board-book"
+      ],
+      "scale": 1.6,
+      "lookalikeShare": 0.15,
+      "variants": [
+        "upside",
+        "dark"
+      ]
     },
     {
       "id": "dad-glasses",
       "title": "Dad's glasses",
       "target": "dad-glasses",
-      "lookalikes": ["round-sunglasses", "oval-glasses", "gold-round-glasses"],
-      "decoys": ["square-glasses", "cateye-glasses", "red-readers", "aviators", "sport-sunglasses", "halfrim-glasses", "kids-glasses", "rimless-glasses", "swim-goggles", "ski-goggles", "3d-glasses", "safety-glasses"]
+      "lookalikes": [
+        "round-sunglasses",
+        "oval-glasses",
+        "gold-round-glasses"
+      ],
+      "decoys": [
+        "square-glasses",
+        "cateye-glasses",
+        "red-readers",
+        "aviators",
+        "sport-sunglasses",
+        "halfrim-glasses",
+        "kids-glasses",
+        "rimless-glasses",
+        "swim-goggles",
+        "ski-goggles",
+        "3d-glasses",
+        "safety-glasses"
+      ],
+      "scale": 1.6,
+      "lookalikeShare": 0.15,
+      "variants": []
     },
     {
       "id": "family-bike",
       "title": "Our bike",
       "target": "family-bike",
-      "lookalikes": ["bike-grey-seat", "bike-mint-noseat", "bike-cream-peach"],
-      "decoys": ["bike-black-city", "road-bike", "kids-bike", "mountain-bike", "ebike-two-seats", "folding-bike", "cargo-bike", "rental-bike", "tandem", "tricycle", "kick-scooter", "bmx"]
+      "lookalikes": [
+        "bike-grey-seat",
+        "bike-mint-noseat",
+        "bike-cream-peach"
+      ],
+      "decoys": [
+        "bike-black-city",
+        "road-bike",
+        "kids-bike",
+        "mountain-bike",
+        "ebike-two-seats",
+        "folding-bike",
+        "cargo-bike",
+        "rental-bike",
+        "tandem",
+        "tricycle",
+        "kick-scooter",
+        "bmx"
+      ],
+      "scale": 1.6,
+      "lookalikeShare": 0.15,
+      "variants": [
+        "mirror",
+        "orange",
+        "pink"
+      ]
     },
     {
       "id": "camping",
       "title": "Momo's tent",
       "target": "momo-tent",
-      "lookalikes": ["tent-peach-noflag", "tent-salmon-peach", "tent-pink-strawberry"],
-      "decoys": ["tent-green-dome", "tent-blue-tunnel", "tent-tipi", "tent-yellow-aframe", "tent-red-bell", "tent-khaki-cabin", "tent-orange-dome", "tent-navy-tworoom", "tent-white-glamping", "tent-grey-ridge", "tent-purple-popup", "tent-teal-hex"]
+      "lookalikes": [
+        "tent-peach-noflag",
+        "tent-salmon-peach",
+        "tent-pink-strawberry"
+      ],
+      "decoys": [
+        "tent-green-dome",
+        "tent-blue-tunnel",
+        "tent-tipi",
+        "tent-yellow-aframe",
+        "tent-red-bell",
+        "tent-khaki-cabin",
+        "tent-orange-dome",
+        "tent-navy-tworoom",
+        "tent-white-glamping",
+        "tent-grey-ridge",
+        "tent-purple-popup",
+        "tent-teal-hex"
+      ]
     },
     {
       "id": "reef",
       "title": "Clownfish",
       "target": "clownfish",
-      "lookalikes": ["clownfish-two-band", "clownfish-maroon", "orange-fish"],
-      "decoys": ["blue-tang", "yellow-tang", "moorish-idol", "pufferfish", "seahorse", "sea-turtle", "octopus", "starfish", "jellyfish", "angelfish", "butterflyfish", "lionfish"]
+      "lookalikes": [
+        "clownfish-two-band",
+        "clownfish-maroon",
+        "orange-fish"
+      ],
+      "decoys": [
+        "blue-tang",
+        "yellow-tang",
+        "moorish-idol",
+        "pufferfish",
+        "seahorse",
+        "sea-turtle",
+        "octopus",
+        "starfish",
+        "jellyfish",
+        "angelfish",
+        "butterflyfish",
+        "lionfish"
+      ]
     },
     {
       "id": "konbini",
       "title": "Egg sandwich",
       "target": "tamago-sando",
-      "lookalikes": ["potato-sando", "egg-ham-sando", "egg-cucumber-sando"],
-      "decoys": ["onigiri-tuna", "onigiri-salmon", "fruit-sando", "katsu-sando", "melon-pan", "curry-bread", "karaage-cup", "oden-cup", "pudding", "yakisoba-bread", "cup-noodle", "bento"]
+      "lookalikes": [
+        "potato-sando",
+        "egg-ham-sando",
+        "egg-cucumber-sando"
+      ],
+      "decoys": [
+        "onigiri-tuna",
+        "onigiri-salmon",
+        "fruit-sando",
+        "katsu-sando",
+        "melon-pan",
+        "curry-bread",
+        "karaage-cup",
+        "oden-cup",
+        "pudding",
+        "yakisoba-bread",
+        "cup-noodle",
+        "bento"
+      ]
     },
     {
       "id": "doctor-yellow",
       "title": "Doctor Yellow",
       "target": "doctor-yellow",
-      "lookalikes": ["yellow-commuter", "yellow-green-shinkansen", "white-yellow-shinkansen"],
-      "decoys": ["n700s", "e5-hayabusa", "e6-komachi", "s500", "hello-kitty-shinkansen", "hinotori", "rapit", "loop-line-323", "hankyu", "keihan", "steam-loco", "enoden"]
+      "lookalikes": [
+        "yellow-commuter",
+        "yellow-green-shinkansen",
+        "white-yellow-shinkansen"
+      ],
+      "decoys": [
+        "n700s",
+        "e5-hayabusa",
+        "e6-komachi",
+        "s500",
+        "hello-kitty-shinkansen",
+        "hinotori",
+        "rapit",
+        "loop-line-323",
+        "hankyu",
+        "keihan",
+        "steam-loco",
+        "enoden"
+      ]
     },
     {
       "id": "sushiro",
       "title": "Sushiro",
       "target": "sushiro",
-      "lookalikes": ["gusto", "kappa-sushi", "kura-sushi", "sukiya", "matsuya", "mos-burger", "gyoza-no-ohsho", "uniqlo", "hama-sushi"],
-      "decoys": ["7-eleven", "lawson", "familymart", "mcdonalds", "kfc", "starbucks", "mister-donut", "yoshinoya", "coco-ichibanya", "marugame-seimen", "doutor", "komedas-coffee", "daiso", "don-quijote"]
+      "lookalikes": [
+        "gusto",
+        "kappa-sushi",
+        "kura-sushi",
+        "sukiya",
+        "matsuya",
+        "mos-burger",
+        "gyoza-no-ohsho",
+        "uniqlo",
+        "hama-sushi"
+      ],
+      "decoys": [
+        "7-eleven",
+        "lawson",
+        "familymart",
+        "mcdonalds",
+        "kfc",
+        "starbucks",
+        "mister-donut",
+        "yoshinoya",
+        "coco-ichibanya",
+        "marugame-seimen",
+        "doutor",
+        "komedas-coffee",
+        "daiso",
+        "don-quijote"
+      ]
     }
   ],
   "scenes": [
-    { "id": "castle-park", "title": "Osaka Castle Park", "parts": ["castle-park-1", "castle-park-2", "castle-park-3"], "area": { "top": 0.02 } },
-    { "id": "aquarium", "title": "Osaka aquarium", "parts": ["aquarium-1", "aquarium-2", "aquarium-3"] },
-    { "id": "play-corner", "title": "Momo's play corner" },
-    { "id": "arcade", "title": "Long arcade", "parts": ["arcade-1", "arcade-2", "arcade-3"] },
-    { "id": "reef", "title": "Long reef", "parts": ["reef-1", "reef-2", "reef-3"] },
-    { "id": "field", "title": "Fuji field", "area": { "top": 0.2 } },
-    { "id": "lake", "title": "Lake Motosu", "area": { "top": 0.3 } },
-    { "id": "shelf", "title": "Konbini shelf", "area": { "bottom": 0.88 } },
-    { "id": "street", "title": "Street" },
-    { "id": "satellite", "title": "Satellite" },
-    { "id": "transit", "title": "Transit" }
+    {
+      "id": "castle-park",
+      "title": "Osaka Castle Park",
+      "parts": [
+        "castle-park-1",
+        "castle-park-2",
+        "castle-park-3"
+      ],
+      "area": {
+        "top": 0.02
+      }
+    },
+    {
+      "id": "aquarium",
+      "title": "Osaka aquarium",
+      "parts": [
+        "aquarium-1",
+        "aquarium-2",
+        "aquarium-3"
+      ]
+    },
+    {
+      "id": "play-corner",
+      "title": "Momo's play corner"
+    },
+    {
+      "id": "arcade",
+      "title": "Long arcade",
+      "parts": [
+        "arcade-1",
+        "arcade-2",
+        "arcade-3"
+      ]
+    },
+    {
+      "id": "reef",
+      "title": "Long reef",
+      "parts": [
+        "reef-1",
+        "reef-2",
+        "reef-3"
+      ]
+    },
+    {
+      "id": "field",
+      "title": "Fuji field",
+      "area": {
+        "top": 0.2
+      }
+    },
+    {
+      "id": "lake",
+      "title": "Lake Motosu",
+      "area": {
+        "top": 0.3
+      }
+    },
+    {
+      "id": "shelf",
+      "title": "Konbini shelf",
+      "area": {
+        "bottom": 0.88
+      }
+    },
+    {
+      "id": "street",
+      "title": "Street"
+    },
+    {
+      "id": "satellite",
+      "title": "Satellite"
+    },
+    {
+      "id": "transit",
+      "title": "Transit"
+    }
   ]
 }

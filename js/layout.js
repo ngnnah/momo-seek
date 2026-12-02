@@ -47,10 +47,17 @@ export function layout({ board, level, seed, aspect, area = {} }) {
   if (!L) throw new Error(`unknown level ${level}`);
   const rand = rng(seed * 31 + level.length);
   const pick = (arr) => arr[Math.floor(rand() * arr.length)];
-  const sizeOf = () => L.size * (1 + (rand() * 2 - 1) * L.jitter);
+  // A set can make its icons bigger (`scale`), use fewer of its look-alikes (`lookalikeShare`) and
+  // limit how its impostors may differ (`variants`; [] for none, as for glasses, whose mirror
+  // image is the same glasses). A set without these fields lays out exactly as before.
+  const scale = board.scale ?? 1;
+  const variants = board.variants ?? VARIANTS;
+  const impostors = variants.length ? L.impostors : 0;
+  const nLookalikes = Math.round(L.lookalikes * (board.lookalikeShare ?? 1));
+  const sizeOf = () => L.size * scale * (1 + (rand() * 2 - 1) * L.jitter);
   // Distances are measured in width units, so y is scaled by the aspect.
   const dist = (a, b) => Math.hypot(a.x - b.x, (a.y - b.y) * aspect);
-  const margin = L.size * (1 + L.jitter) * 0.6;
+  const margin = L.size * scale * (1 + L.jitter) * 0.6;
   const spot = () => ({ x: margin + rand() * (1 - 2 * margin), y: (top + margin + rand() * (span - 2 * margin)) / aspect });
   const rot = () => (L.rotate ? Math.round((rand() * 2 - 1) * L.rotate) : 0);
 
@@ -62,10 +69,10 @@ export function layout({ board, level, seed, aspect, area = {} }) {
   for (let i = 1; i < L.count; i++) {
     let id;
     let variant;
-    if (i <= L.impostors) {
+    if (i <= impostors) {
       id = board.target;
-      variant = VARIANTS[i % VARIANTS.length];
-    } else if (i <= L.impostors + L.lookalikes && lookalikes.length) id = pick(lookalikes);
+      variant = variants[i % variants.length];
+    } else if (i <= impostors + nLookalikes && lookalikes.length) id = pick(lookalikes);
     else id = pick(others.length ? others : lookalikes);
     const size = sizeOf();
     // Decoys keep `clear` icon sizes from the target: above 1 it stands free, below 1 they
