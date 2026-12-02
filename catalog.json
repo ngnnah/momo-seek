@@ -1,6 +1,56 @@
 {
   "sets": [
     {
+      "id": "find-dad",
+      "title": "Find Dad (the pig)",
+      "target": "zodiac-pig",
+      "lookalikes": [],
+      "decoys": [
+        "zodiac-horse",
+        "zodiac-rat",
+        "zodiac-ox",
+        "zodiac-tiger",
+        "zodiac-rabbit",
+        "zodiac-dragon",
+        "zodiac-snake",
+        "zodiac-goat",
+        "zodiac-monkey",
+        "zodiac-rooster",
+        "zodiac-dog",
+        "zodiac-cat",
+        "zodiac-panda",
+        "zodiac-frog",
+        "zodiac-fox"
+      ],
+      "scale": 1.4,
+      "variants": []
+    },
+    {
+      "id": "find-momo",
+      "title": "Find Momo (the horse)",
+      "target": "zodiac-horse",
+      "lookalikes": [],
+      "decoys": [
+        "zodiac-pig",
+        "zodiac-rat",
+        "zodiac-ox",
+        "zodiac-tiger",
+        "zodiac-rabbit",
+        "zodiac-dragon",
+        "zodiac-snake",
+        "zodiac-goat",
+        "zodiac-monkey",
+        "zodiac-rooster",
+        "zodiac-dog",
+        "zodiac-cat",
+        "zodiac-panda",
+        "zodiac-frog",
+        "zodiac-fox"
+      ],
+      "scale": 1.4,
+      "variants": []
+    },
+    {
       "id": "momo-sock",
       "title": "Momo's green sock",
       "target": "bootie",

@@ -45,7 +45,7 @@ try {
   if (sw > 390) problems.push(`home is ${sw} px wide, wider than the phone`);
   await page.screenshot({ path: "out/home.png", fullPage: true });
 
-  for (const [board, scene, level] of [["sushiro", "street", "little"], ["camping", "field", "kid"], ["konbini", "arcade", "grown"], ["doctor-yellow", "transit", "expert"], ["reef", "reef", "kid"], ["camping", "reef", "expert"], ["sushiro", "shelf", "grown"], ["momo-sock", "castle-park", "kid"], ["dad-glasses", "play-corner", "expert"], ["family-bike", "castle-park", "grown"], ["reef", "aquarium", "kid"]]) {
+  for (const [board, scene, level] of [["sushiro", "street", "little"], ["camping", "field", "kid"], ["konbini", "arcade", "grown"], ["doctor-yellow", "transit", "expert"], ["reef", "reef", "kid"], ["camping", "reef", "expert"], ["sushiro", "shelf", "grown"], ["momo-sock", "castle-park", "kid"], ["dad-glasses", "play-corner", "expert"], ["family-bike", "castle-park", "grown"], ["reef", "aquarium", "kid"], ["find-dad", "castle-park", "kid"], ["find-momo", "play-corner", "expert"]]) {
     await page.goto(`${base}#${board}/${scene}/${level}/4821`, { waitUntil: "networkidle0" });
     await page.reload({ waitUntil: "networkidle0" });
     await page.waitForSelector("#start:not([hidden])");
@@ -88,7 +88,7 @@ try {
       }, sel);
 
     let misses = 1;
-    if (level === "expert" && board !== "dad-glasses") { // glasses have no impostors: their mirror image is the same glasses
+    if (level === "expert" && (await page.$(".pin[data-variant]"))) { // sets whose mirror image is the same thing have no impostors
       // Tapping an impostor (a changed copy of Sushiro) is a miss, never a win.
       const imp = await visible(".pin[data-variant]");
       if (!imp) problems.push("expert: no impostor visible to tap");
