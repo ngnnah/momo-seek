@@ -51,6 +51,33 @@
       "variants": []
     },
     {
+      "id": "find-mom",
+      "title": "Find Mom (the mama horse)",
+      "target": "mama-horse",
+      "lookalikes": [],
+      "decoys": [
+        "zodiac-horse",
+        "zodiac-rat",
+        "zodiac-ox",
+        "zodiac-tiger",
+        "zodiac-rabbit",
+        "zodiac-dragon",
+        "zodiac-snake",
+        "zodiac-goat",
+        "zodiac-monkey",
+        "zodiac-rooster",
+        "zodiac-dog",
+        "zodiac-cat",
+        "zodiac-panda",
+        "zodiac-frog",
+        "zodiac-fox",
+        "zodiac-pig",
+        "foal-peach"
+      ],
+      "scale": 1.4,
+      "variants": []
+    },
+    {
       "id": "momo-sock",
       "title": "Momo's green sock",
       "target": "bootie",
