@@ -2,16 +2,15 @@
   "sets": [
     {
       "id": "momo-sock",
-      "title": "Momo's sock",
-      "target": "momo-sock",
-      "lookalikes": [
+      "title": "Momo's green sock",
+      "target": "bootie",
+      "lookalikes": [],
+      "decoys": [
+        "momo-sock",
         "sock-strawberry",
         "sock-plain",
-        "sock-cream-peach"
-      ],
-      "decoys": [
+        "sock-cream-peach",
         "mitten",
-        "bootie",
         "bib",
         "rattle",
         "pacifier",
@@ -25,21 +24,18 @@
       ],
       "scale": 1.6,
       "lookalikeShare": 0.15,
-      "variants": [
-        "upside",
-        "dark"
-      ]
+      "variants": []
     },
     {
       "id": "dad-glasses",
-      "title": "Dad's glasses",
-      "target": "dad-glasses",
-      "lookalikes": [
+      "title": "Ski goggles",
+      "target": "ski-goggles",
+      "lookalikes": [],
+      "decoys": [
+        "dad-glasses",
         "round-sunglasses",
         "oval-glasses",
-        "gold-round-glasses"
-      ],
-      "decoys": [
+        "gold-round-glasses",
         "square-glasses",
         "cateye-glasses",
         "red-readers",
@@ -49,7 +45,6 @@
         "kids-glasses",
         "rimless-glasses",
         "swim-goggles",
-        "ski-goggles",
         "3d-glasses",
         "safety-glasses"
       ],
