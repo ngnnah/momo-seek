@@ -23,6 +23,8 @@ const server = createServer(async (req, res) => {
 }).listen(8766);
 // With a URL (node check-multiplayer.mjs https://ngnnah.github.io/momo-seek/) it plays on the live
 // site and its real database instead, and skips the rule checks, which write straight to the emulator.
+// Its games (players Mia, Sam, Kim, Zed, Cy) then show in the public Games list: remove each after
+// with `firebase database:remove /games/<name> --project momo-seek-game --force`.
 const LIVE = process.argv[2];
 const base = LIVE ? `${LIVE.replace(/\/?$/, "/")}?` : `http://localhost:8766/?emulator=${PORT}`;
 mkdirSync("out", { recursive: true });
