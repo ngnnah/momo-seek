@@ -33,3 +33,12 @@ jobs:
         with:
           name: phone-screenshots
           path: out/
+  flow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: CI=1 CHROME=$(which google-chrome) node check-flow.mjs
