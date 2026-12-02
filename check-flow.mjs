@@ -117,6 +117,7 @@ try {
     ok((await page.$(".hint-ring")) === null, "hint ring is gone after the win");
 
     await page.tap("#again");
+    await page.waitForFunction(() => location.hash !== "#sushiro/street/little/4821" && document.querySelector("#start:not([hidden])") && document.querySelector("#start-btn").textContent !== "Loading…");
     await ready(page);
     s = await state(page);
     ok(/^#sushiro\/street\/little\/\d+$/.test(s.hash) && s.hash !== "#sushiro/street/little/4821", `New board: new seed, same set/scene/level (${s.hash})`);
