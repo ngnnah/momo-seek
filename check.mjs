@@ -117,6 +117,28 @@ try {
     await page.screenshot({ path: `out/${board}-${scene}-${level}-found.png` });
     console.log(`${board} ${scene} ${level}: ${stats}`);
   }
+
+  // A slow board must not draw over a newer one: open the long castle park board with its
+  // pictures held back, go Home, open a street board, and only the street board may show.
+  const slow = await browser.newPage();
+  await slow.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true });
+  await slow.setCacheEnabled(false);
+  await slow.setRequestInterception(true);
+  slow.on("request", (r) => (/castle-park-\d\.webp/.test(r.url()) ? setTimeout(() => r.continue(), 2500) : r.continue()));
+  await slow.goto(base, { waitUntil: "networkidle0" });
+  await slow.evaluate(() => (location.hash = "#find-dad/castle-park/kid/1111"));
+  await new Promise((r) => setTimeout(r, 300));
+  await slow.evaluate(() => (location.hash = ""));
+  await new Promise((r) => setTimeout(r, 300));
+  await slow.evaluate(() => (location.hash = "#sushiro/street/kid/4821"));
+  await new Promise((r) => setTimeout(r, 4000));
+  const drawn = await slow.evaluate(() => ({
+    scenes: [...document.querySelectorAll("#world img.scene")].map((i) => i.src.split("/").pop()),
+    targets: document.querySelectorAll("#world .pin[data-target]").length,
+  }));
+  if (drawn.scenes.join() !== "street.webp" || drawn.targets !== 1)
+    problems.push(`a slow earlier board drew over the newer one: scenes ${drawn.scenes.join(", ")}, ${drawn.targets} targets`);
+  else console.log("slow earlier board: only the newer board shows");
 } finally {
   await browser.close();
   server?.close();

@@ -44,6 +44,7 @@ function toast(text) {
 function renderHome() {
   document.body.dataset.screen = "home";
   stopTimer();
+  game = null; // a board still loading sees this and doesn't draw
   const form = $("#picker");
   const lastSet = store.get("set") || SETS[0].id;
   const lastScene = store.get("scene") || SCENES[0].id;
@@ -101,7 +102,7 @@ async function renderPlay(spec) {
   }
   stopTimer();
   document.body.dataset.screen = "play";
-  game = { spec, board, scene, start: 0, misses: 0, hints: 0, timer: null, found: false };
+  const g = (game = { spec, board, scene, start: 0, misses: 0, hints: 0, timer: null, found: false });
 
   const L = LEVELS[spec.level];
   $("#play-title").textContent = `${board.title}`;
@@ -132,6 +133,9 @@ async function renderPlay(spec) {
       return img;
     }),
   );
+  // A long board's pictures can arrive after the player has moved on (Home, another board):
+  // only the newest board draws, else the old one lands on top of it.
+  if (game !== g) return;
   const heights = imgs.map((i) => (i.naturalWidth ? i.naturalHeight / i.naturalWidth : 1.5));
   const aspect = heights.reduce((a, b) => a + b, 0);
   game.aspect = aspect;
@@ -200,8 +204,10 @@ function onTap(e) {
   if (pin?.dataset.target) return win(pin);
   // A miss is counted a moment later, so the first tap of a double-tap zoom isn't one.
   clearTimeout(game.pendingMiss);
+  const g = game;
   game.pendingMiss = setTimeout(() => {
-    game.misses++;
+    if (game !== g) return; // the player left the board meanwhile
+    g.misses++;
     const x = document.createElement("div");
     x.className = "miss";
     x.style.left = `${fx * 100}%`;
